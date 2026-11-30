@@ -1,12 +1,12 @@
-import { THREE } from './lib.js?v=22';
-import { makePost } from './post.js?v=22';
-import { onProgress, resetProgress } from './assets.js?v=22';
-import { Sfx } from './audio.js?v=22';
-import { GlobeView } from './globe.js?v=22';
-import { HangarView } from './hangar.js?v=22';
-import { Mission } from './mission.js?v=22';
-import { MISSIONS } from './levels.js?v=22';
-import { loadVera, unlockVera, speakVera, stopVera, veraReady, veraLoading } from './vera-voice.js?v=22';
+import { THREE } from './lib.js?v=23';
+import { makePost } from './post.js?v=23';
+import { onProgress, resetProgress } from './assets.js?v=23';
+import { Sfx } from './audio.js?v=23';
+import { GlobeView } from './globe.js?v=23';
+import { HangarView } from './hangar.js?v=23';
+import { Mission } from './mission.js?v=23';
+import { MISSIONS } from './levels.js?v=23';
+import { loadVera, unlockVera, speakVera, stopVera, veraReady, veraLoading } from './vera-voice.js?v=23';
 
 export async function createEngine({ canvas, dom, emit }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
@@ -184,7 +184,7 @@ export async function createEngine({ canvas, dom, emit }) {
       clearMission(); globe.hideMarkers(); resetProgress();
       const L = typeof id === 'object' ? id : MISSIONS.find((m) => m.id === id);
       emit('progress', { p: 0, label: 'Building ' + L.site });
-      const m = L.type === 'flight' ? new (await import('./flight.js?v=22')).FlightMission(E, L, opts) : new Mission(E, L, opts); mission = m;
+      const m = L.type === 'flight' ? new (await import('./flight.js?v=23')).FlightMission(E, L, opts) : new Mission(E, L, opts); mission = m;
       await m.load();
       if (mission !== m) return;
       E.paused = false; setActive(m, m.world.exposure); m.resize(E.size.w, E.size.h);
@@ -214,5 +214,9 @@ export async function createEngine({ canvas, dom, emit }) {
       clearMission(); renderer.dispose();
     },
   };
+  // Expose the engine api alongside the internals (same debug surface as
+  // window.__hawc) so the e2e harness can drive real missions without poking the
+  // React fiber. Harmless in production.
+  try { window.__hawc.api = api; } catch (e) {}
   return api;
 }

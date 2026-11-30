@@ -1,4 +1,4 @@
-import { THREE, GLTFLoader, cloneSkinned, ASSET } from './lib.js?v=22';
+import { THREE, GLTFLoader, cloneSkinned, ASSET } from './lib.js?v=23';
 
 const gltfLoader = new GLTFLoader();
 const texLoader = new THREE.TextureLoader();

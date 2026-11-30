@@ -1,7 +1,7 @@
-import { THREE, clamp } from './lib.js?v=22';
-import { getTemplate, instantiate } from './assets.js?v=22';
-import { buildRifle } from './kit2.js?v=22';
-import { UNITS } from './levels.js?v=22';
+import { THREE, clamp } from './lib.js?v=23';
+import { getTemplate, instantiate } from './assets.js?v=23';
+import { buildRifle } from './kit2.js?v=23';
+import { UNITS } from './levels.js?v=23';
 
 export function unitTemplate(type) {
   const d = UNITS[type];
@@ -70,8 +70,8 @@ export class Actor {
 }
 
 // Pilot: rigged Mixamo soldier (three.js example asset) in a pressure helmet and life-support pack.
-import { loadGLTF } from './assets.js?v=22';
-import { cloneSkinned } from './lib.js?v=22';
+import { loadGLTF } from './assets.js?v=23';
+import { cloneSkinned } from './lib.js?v=23';
 let pilotTpl = null;
 export async function loadPilot() {
   if (pilotTpl) return pilotTpl;

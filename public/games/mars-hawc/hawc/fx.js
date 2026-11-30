@@ -1,4 +1,4 @@
-import { THREE } from './lib.js?v=22';
+import { THREE } from './lib.js?v=23';
 
 function softTex() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
