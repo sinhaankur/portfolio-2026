@@ -934,6 +934,14 @@ export function Lab() {
                   Temple forms in 3D
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </a>
+                <a
+                  href="/bharat/kailasa-3d.html"
+                  data-cursor-hover
+                  className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.25em] uppercase text-foreground/60 hover:text-accent transition-colors"
+                >
+                  Kailasa in detail
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </a>
               </div>
             </div>
           </div>

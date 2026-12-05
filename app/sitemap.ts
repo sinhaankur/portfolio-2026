@@ -70,6 +70,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Bharat "Forty-two sacred places, in 3D" — indexable + full SEO (OG/Twitter
     // + JSON-LD on the page itself). Surfaced via the /lab card AND discoverable.
     { path: "/bharat/temples-3d.html", priority: 0.6, changeFrequency: "monthly" },
+    // Bharat "Kailasa, Ellora: one rock, cut into a temple" — the monolith taken
+    // further; self-contained real-time 3D, indexable + full SEO on the page.
+    { path: "/bharat/kailasa-3d.html", priority: 0.6, changeFrequency: "monthly" },
     { path: "/systems", priority: 0.4, changeFrequency: "monthly" },
     { path: "/solar/", priority: 0.5, changeFrequency: "monthly" },
     { path: "/universe-engine/math", priority: 0.6, changeFrequency: "monthly" },

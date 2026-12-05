@@ -55,6 +55,7 @@ const ROUTES = [
   ["/games/ritam-3d/", 5000],
   ["/games/Gamelist.html", 3000],
   ["/bharat/temples-3d.html", 4000],
+  ["/bharat/kailasa-3d.html", 4000],
   ["/systems/", 3000],
   ["/solar/", 4500],
   ["/writing/", 2500],

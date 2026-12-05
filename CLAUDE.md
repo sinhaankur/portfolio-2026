@@ -131,6 +131,17 @@ App-router routes under [`app/`](./app):
   → its own URL; in `app/sitemap.ts`). Surfaced via the `/lab` Bharat card too.
   Not an app route. In the smoke ROUTES. (Was briefly noindex/lab-only — reversed
   2026-11-25.)
+- `/bharat/kailasa-3d.html` — **"Kailasa, Ellora: one rock, cut into a temple"**
+  (added 2026-12-05 from a new Bharat docs export): the monolith from the 42 forms
+  taken further — a self-contained real-time 3D of Kailasanatha (Ellora Cave 16),
+  Dawn/Noon/Dusk/Night lighting, an Outside/Walk-inside toggle, time scrubber,
+  built from sourced measures. Verified **offline-safe** (only Google Fonts +
+  source citations external; React inlined — the jsdelivr refs are inert manifest
+  metadata). Carries the Bharat masthead. **Fully SEO'd + indexable** (OG/Twitter
+  using its own `public/img/bharat-kailasa-og.png` — a 4-panel composite of the
+  model + JSON-LD; canonical → its own URL; in `app/sitemap.ts`). Surfaced via the
+  `/lab` Bharat card ("Kailasa in detail").
+  Not an app route. In the smoke ROUTES.
 - `/solar` — **"The solar system, from orbit to the ground"**: a self-contained
   static bundle (`public/solar/index.html`, ~6.8 MB) — every world Mercury→Pluto
   at its true size/colour/axial-tilt from real data (JPL ephemeris, USGS rotation,
