@@ -1,7 +1,8 @@
 // Rig helpers for the Striker: bake the current skinned pose, per-bone boxes, section edge lines, and the manipulator claw.
-import { THREE } from './lib.js?v=23';
+import { THREE } from './lib.js?v=61';
 
 export const SEC_COLOR = { cockpit: 0x9a463c, torso: 0x3d5f82, arms: 0x2c6e68, legs: 0x8a6526 };
+const SEC_EDGE = { cockpit: 0xd9958a, torso: 0x94bce3, arms: 0x86c6bd, legs: 0xd2b27a };
 const secOf = (n) => (/Arm|Shoulder/.test(n) ? 'arms' : /Leg|Foot|Toe/.test(n) ? 'legs' : 'torso');
 const V = new THREE.Vector3(), M = new THREE.Matrix4();
 
@@ -28,7 +29,7 @@ export function boneBoxes(model, space, only) {
 }
 
 // Section-coloured feature edges of the posed hull, in `space`.
-export function sectionEdges(model, space, angle = 28) {
+export function sectionEdges(model, space, angle = 36) {
   const per = { cockpit: [], torso: [], arms: [], legs: [] }, boxes = {}, all = new THREE.Box3();
   const meshes = new Map();
   eachSkinVert(model, space, (o, i, p, name) => {
@@ -55,7 +56,7 @@ export function sectionEdges(model, space, angle = 28) {
   for (const s of S) {
     for (const { pos, idx } of per[s]) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
-      const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, angle), new THREE.LineBasicMaterial({ color: SEC_COLOR[s], transparent: true, opacity: 0.62, depthWrite: false }));
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, angle), new THREE.LineBasicMaterial({ color: SEC_EDGE[s], transparent: true, opacity: 0.34, depthWrite: false }));
       e.renderOrder = 2; groups.add(e); g.dispose();
     }
     const c = cent[s]; if (c.n) c.v.divideScalar(c.n);

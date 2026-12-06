@@ -1,4 +1,4 @@
-import { THREE } from './lib.js?v=23';
+import { THREE } from './lib.js?v=61';
 
 function softTex() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -84,9 +84,14 @@ export class FX {
     this.li = 0;
     this.boltPool = new Map(); this.boltGeo = new THREE.BoxGeometry(1, 1, 1);
     this.scorch = [];
-    const sg = new THREE.CircleGeometry(1, 20); sg.rotateX(-Math.PI / 2);
-    const sm = new THREE.MeshBasicMaterial({ color: 0x120a06, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    for (let i = 0; i < 30; i++) { const m = new THREE.Mesh(sg, sm); m.visible = false; scene.add(m); this.scorch.push(m); }
+    // Scorch: a soft irregular stain (radial alpha map) on a grid that is draped over the terrain each time it is placed.
+    const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sx = sc.getContext('2d');
+    const blob = (x, y, r, a) => { const gr = sx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,' + a + ')'); gr.addColorStop(0.55, 'rgba(255,255,255,' + a * 0.45 + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); sx.fillStyle = gr; sx.fillRect(0, 0, 128, 128); };
+    sx.fillStyle = '#000'; sx.fillRect(0, 0, 128, 128);
+    blob(64, 64, 60, 0.6); for (let i = 0; i < 16; i++) { const a = i * 2.4, d = 10 + (i * 37 % 26); blob(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 10 + (i * 53 % 16), 0.22); }
+    const st = new THREE.CanvasTexture(sc);
+    const sm = new THREE.MeshBasicMaterial({ color: 0x120a06, alphaMap: st, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    for (let i = 0; i < 30; i++) { const sg = new THREE.PlaneGeometry(2, 2, 10, 10); sg.rotateX(-Math.PI / 2); const m = new THREE.Mesh(sg, sm); m.visible = false; m.frustumCulled = false; scene.add(m); this.scorch.push(m); }
     this.si = 0;
     this.debris = [];
     const dg = new THREE.BoxGeometry(1, 1, 1), dm = new THREE.MeshStandardMaterial({ color: 0x2a2624, roughness: 0.8, metalness: 0.4 });
@@ -133,6 +138,21 @@ export class FX {
       this.add.emit(p.x, p.y, p.z, v.x, v.y, v.z, 0.35 + Math.random() * 0.5, size * 0.6, size * 1.8, 1.0, 0.5 + Math.random() * 0.25, 0.18, 0.9, 2.5, -1);
     }
   }
+  // Sustained flame: white-yellow core, orange tongues that taper as they rise, dark red tips, embers, soot. Call every frame at a hotspot.
+  flame(p, size = 1, lean = 0.8) {
+    const A = this.add, r = () => Math.random() - 0.5, s = size;
+    A.emit(p.x + r() * 0.5 * s, p.y, p.z + r() * 0.5 * s, lean * 0.4 + r(), 2 + Math.random() * 2, r(), 0.22 + Math.random() * 0.16, 1.4 * s, 0.6 * s, 1, 0.9, 0.55, 0.5, 1.2, -5);
+    for (let i = 0; i < 2; i++) A.emit(p.x + r() * 0.9 * s, p.y + 0.2 * s, p.z + r() * 0.9 * s, lean + r() * 1.6, 3 + Math.random() * 3.5 * s, r() * 1.6, 0.4 + Math.random() * 0.45, 1.6 * s, 0.22 * s, 1, 0.4 + Math.random() * 0.16, 0.1, 0.45, 0.8, -6);
+    A.emit(p.x + r() * 0.6 * s, p.y + 0.8 * s, p.z + r() * 0.6 * s, lean * 1.4 + r(), 5 + Math.random() * 3, r(), 0.6 + Math.random() * 0.5, 1.0 * s, 0.1 * s, 0.8, 0.18, 0.04, 0.4, 0.6, -5);
+    if (Math.random() < 0.3) A.emit(p.x + r() * s, p.y + 0.5 * s, p.z + r() * s, lean * 2 + r() * 3, 4 + Math.random() * 5, r() * 3, 1.2 + Math.random() * 1.2, 0.16, 0.05, 1, 0.6, 0.25, 1, 0.3, -0.6);
+    if (Math.random() < 0.35) this.alpha.emit(p.x + r() * s, p.y + 1.6 * s, p.z + r() * s, lean * 2.4 + r(), 3.5 + Math.random() * 2, r(), 3.5 + Math.random() * 3, 1.6 * s, 6.5 * s, 0.05, 0.045, 0.04, 0.55, 0.25, -0.12);
+  }
+  // Ruptured methalox cell: its own oxygen feeds a hard blue-white jet, the only kind of flame Mars' thin CO2 air allows for long.
+  torch(p, d, size = 1) {
+    const A = this.add, r = () => (Math.random() - 0.5) * 2;
+    A.emit(p.x, p.y, p.z, d.x * 6, d.y * 6, d.z * 6, 0.08, 1.2 * size, 0.6 * size, 0.9, 0.95, 1, 0.8, 0, 0);
+    for (let i = 0; i < 5; i++) { const sp = 16 + Math.random() * 14; A.emit(p.x, p.y, p.z, d.x * sp + r(), d.y * sp + r(), d.z * sp + r(), 0.1 + Math.random() * 0.12, 0.8 * size, 0.18 * size, 0.5, 0.72, 1, 0.7, 0.5, 0); }
+  }
   sparks(p, n = 8, spd = 14, col = [1, 0.75, 0.4]) {
     for (let i = 0; i < n; i++) {
       const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9, Math.random() - 0.5).normalize().multiplyScalar(spd * (0.4 + Math.random()));
@@ -150,7 +170,10 @@ export class FX {
   }
   decal(p, r) {
     const m = this.scorch[this.si++ % this.scorch.length];
-    m.position.set(p.x, this.heightAt(p.x, p.z) + 0.08, p.z); m.scale.setScalar(r); m.rotation.y = Math.random() * 6; m.visible = true;
+    const a = Math.random() * 6.283, c = Math.cos(a) * r, s = Math.sin(a) * r, P = m.geometry.attributes.position, n = 11;
+    m.position.set(0, 0, 0); m.scale.setScalar(1); m.rotation.set(0, 0, 0);
+    for (let i = 0; i < P.count; i++) { const u = (i % n) / (n - 1) * 2 - 1, v = ((i / n) | 0) / (n - 1) * 2 - 1, x = p.x + u * c - v * s, z = p.z + u * s + v * c; P.setXYZ(i, x, this.heightAt(x, z) + 0.07, z); }
+    P.needsUpdate = true; m.visible = true;
   }
   chunks(p, n, size) {
     for (let i = 0; i < n; i++) {

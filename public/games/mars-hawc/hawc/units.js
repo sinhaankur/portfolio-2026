@@ -1,25 +1,40 @@
-import { THREE, clamp } from './lib.js?v=23';
-import { getTemplate, instantiate } from './assets.js?v=23';
-import { buildRifle } from './kit2.js?v=23';
-import { UNITS } from './levels.js?v=23';
+import { wrapAngle, THREE, clamp } from './lib.js?v=61';
+import { getTemplate, instantiate } from './assets.js?v=61';
+import { buildRifle } from './kit2.js?v=61';
+import { UNITS } from './levels.js?v=61';
+import { weather } from './weather.js?v=61';
+import { loadFbx, FBX_INFO } from './fbx.js?v=61';
 
 export function unitTemplate(type) {
   const d = UNITS[type];
+  if (d.fbx) return loadFbx(d.fbx).then((object) => ({ object, animations: [], size: FBX_INFO[d.fbx].size.clone(), skinned: false }));
   return getTemplate(d.model, { height: d.height, length: d.length, yaw: d.yaw || 0, idle: d.rig ? 'a4IdlePose' : null });
 }
 
+const _tq = new THREE.Quaternion(), _ty = new THREE.Vector3(0, 1, 0);
 export class Actor {
   constructor(type, tpl, { faction = 'darken', livery } = {}) {
     const d = this.def = UNITS[type]; this.type = type; this.tpl = tpl;
     this.root = new THREE.Group();
     this.livery = livery ?? d.livery;
     this.model = instantiate(tpl, this.livery);
-    this.root.add(this.model);
+    this.sway = new THREE.Group(); this.root.add(this.sway); this.sway.add(this.model);
+    this.kick = 0; this.fP = 0; this.fR = 0; this.vP = 0; this.vR = 0; this.tiltP = 0; this.tiltR = 0; this.tP = 0; this.tR = 0;
+    if (d.tank) this.model.traverse((o) => { if (!this.turret && /turret|tower|башн/i.test(o.name || '')) this.turret = o; });
+    weather(this.model, { base: this.root.position, foot: Math.min(2.6, Math.max(1, (d.height || 3) * 0.3)) });
     this.hp = this.maxHp = d.hp; this.alive = true; this.piloted = true; this.faction = faction;
     this.yaw = 0; this.vel = new THREE.Vector3(); this.vy = 0; this.airborne = false;
     this.radius = d.radius; this.height = d.height || tpl.size.y;
     this.t = Math.random() * 10; this.lockAnim = 0; this.phase = 0; this.fireCd = 1 + Math.random() * 2; this.burst = 0; this.burstT = 0; this.mslCd = 6;
     this.strafeDir = Math.random() < 0.5 ? -1 : 1; this.strafeT = 3; this.aggro = 0; this.gashrT = 0;
+    if (d.tank) { if (!this.turret) this.splitTurret(); if (this.turret) { this.turretQ = this.turret.quaternion.clone(); this.turretYaw = 0; } }
+    if (d.legs) {
+      const by = (n) => { let r = null; this.model.traverse((o) => { if (!r && o.name.toLowerCase() === n) r = o; }); return r; };
+      this.legs = ['left', 'right'].map((s) => ['thigh', 'upper_leg', 'lower_leg', 'foot'].map((p) => by('hawk' + s + '_' + p)));
+      this.tower = by('hawktower'); this.cannon = by('hawkabilitycannon');
+      this.legRest = this.legs.map((L) => L.map((o) => o ? o.rotation.x : 0));
+      this.legPh = Math.random() * 6.28; this.legW = 0; this.legSpd = 0; this.legTurn = false; this.stepPh = 0; this.aimPitch = 0;
+    }
     if (d.rig) {
       this.mixer = new THREE.AnimationMixer(this.model);
       this.actions = {}; for (const c of tpl.animations) this.actions[c.name] = this.mixer.clipAction(c);
@@ -41,6 +56,7 @@ export class Actor {
     this.play(name, { once: true, ts, fade }); this.lockAnim = a.getClip().duration / ts; return this.lockAnim;
   }
   animate(spdF, spdS, turning) {
+    if (this.legs) { this.legSpd = this.alive && this.piloted ? Math.hypot(spdF, spdS) * (spdF < -0.3 ? -1 : 1) : 0; this.legTurn = !!turning && this.piloted; return; }
     if (!this.actions || this.lockAnim > 0 || !this.alive) return;
     const k = this.height / 7;
     if (!this.piloted) { this.play('a1ShutdownPose', { fade: 0.7 }); return; }
@@ -54,6 +70,7 @@ export class Actor {
   }
   // Returns true on the frame a foot lands.
   stepped() {
+    if (this.legs) { const k = Math.floor(this.legPh / Math.PI); const hit = k !== this.stepPh && this.legW > 0.25; this.stepPh = k; this.phase = (this.legPh / (2 * Math.PI)) % 1; return hit; }
     if (!this.cur || !/Walk|Run|Turning/.test(this.curName)) return false;
     const ph = (this.cur.time / this.cur.getClip().duration) % 1;
     const prev = this.phase; this.phase = ph;
@@ -66,12 +83,74 @@ export class Actor {
     this.root.rotation.y = this.yaw;
     if (this.lockAnim > 0) this.lockAnim -= dt;
     if (this.mixer) this.mixer.update(dt);
+    if (this.legs) this.updateLegs(dt);
+    // Sway layer: slope lean, hit flinch (damped spring) and firing recoil, on top of whatever the gait does
+    const h = Math.min(dt, 0.05);
+    this.kick *= Math.exp(-h * 9);
+    this.vP += (-70 * this.fP - 9 * this.vP) * h; this.fP += this.vP * h;
+    this.vR += (-70 * this.fR - 9 * this.vR) * h; this.fR += this.vR * h;
+    const a = Math.min(1, h * 3); this.tP += (this.tiltP - this.tP) * a; this.tR += (this.tiltR - this.tR) * a;
+    this.sway.rotation.set(this.tP + this.fP - this.kick * 0.05, 0, this.tR + this.fR); this.sway.position.z = -this.kick * 0.32 * this.height / 7;
+  }
+  // Tanks: the turret is the mesh that sits wholly above the hull. Re-hang it on a pivot at the turret ring so it can traverse.
+  splitTurret() {
+    this.root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(this.root.matrixWorld).invert(), v = new THREE.Vector3(); let best = null;
+    this.model.traverse((o) => {
+      if (!o.isMesh || o.geometry.attributes.position.count < 200) return;
+      const p = o.geometry.attributes.position, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld); let lo = 1e9;
+      for (let i = 0; i < p.count; i += 5) { v.fromBufferAttribute(p, i).applyMatrix4(mw); if (v.y < lo) lo = v.y; }
+      if (!best || lo > best.lo) best = { o, lo, mw };
+    });
+    if (!best || best.lo < this.height * 0.25) return;
+    const p = best.o.geometry.attributes.position, pts = []; let zmax = -1e9, xmax = 0;
+    for (let i = 0; i < p.count; i += 2) { v.fromBufferAttribute(p, i).applyMatrix4(best.mw); pts.push(v.x, v.y, v.z); xmax = Math.max(xmax, Math.abs(v.x)); zmax = Math.max(zmax, v.z); }
+    const zs = [], ys = []; for (let i = 0; i < pts.length; i += 3) { if (Math.abs(pts[i]) > xmax * 0.6) zs.push(pts[i + 2]); if (pts[i + 2] > zmax - 1.2) ys.push(pts[i + 1]); }
+    // Turret ring = the footprint of the turret's lowest vertices (the collar that sits on the hull deck)
+    let r0 = 1e9, r1 = -1e9, rn = 0; for (let i = 0; i < pts.length; i += 3) if (pts[i + 1] < best.lo + 0.14) { r0 = Math.min(r0, pts[i + 2]); r1 = Math.max(r1, pts[i + 2]); rn++; }
+    const med = (a) => a.sort((x, y) => x - y)[a.length >> 1] || 0, pz = rn > 8 ? (r0 + r1) / 2 : med(zs), by = med(ys);
+    // Pivot lives under the model (so wreck darkening and hit flashes still reach the turret) but is aligned to the hull frame
+    const piv = new THREE.Group(); this.model.updateMatrixWorld(true);
+    new THREE.Matrix4().copy(this.model.matrixWorld).invert().multiply(new THREE.Matrix4().makeTranslation(0, 0, pz)).decompose(piv.position, piv.quaternion, piv.scale);
+    this.model.add(piv); piv.updateMatrixWorld(true); piv.attach(best.o);
+    this.turret = piv; this.muzzleL = new THREE.Vector3(0, by, zmax - pz);
+  }
+  // Slew the turret toward a hull-relative bearing at `rate` rad/s. Returns the remaining error.
+  aimTurret(rel, dt, rate = 1.6) {
+    if (!this.turret || !this.turretQ) return 0;
+    const e = wrapAngle(rel - this.turretYaw); this.turretYaw += clamp(e, -rate * dt, rate * dt);
+    this.turret.quaternion.copy(this.turretQ).multiply(_tq.setFromAxisAngle(_ty, this.turretYaw)); return wrapAngle(rel - this.turretYaw);
+  }
+  muzzle(out) { return this.turret && this.muzzleL ? this.turret.localToWorld(out.copy(this.muzzleL)) : null; }
+  // Rock away from a hit at world point `at`
+  hitFrom(at, dmg) {
+    const dx = this.pos.x - at.x, dz = this.pos.z - at.z, d = Math.hypot(dx, dz) || 1, s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    const m = clamp(dmg / (this.maxHp * 0.04), 0.25, 1.4) * (this.def.tank ? 0.25 : 0.7);
+    this.vP += (dx * s + dz * c) / d * m; this.vR -= (dx * c - dz * s) / d * m;
+  }
+  // Procedural reverse-knee gait on the model's own joint nodes (hip, knee, hock, ankle); stride about 3.2 m.
+  updateLegs(dt) {
+    const s = this.legSpd, a = Math.abs(s), want = a > 0.3 ? clamp(a / 3, 0.35, 1) : this.legTurn ? 0.45 : 0;
+    this.legW += (want - this.legW) * Math.min(1, dt * 4);
+    const w = this.legW, rate = a > 0.3 ? a * Math.PI / 3.2 : this.legTurn ? 3.2 : 0;
+    this.legPh += rate * dt * (s < 0 ? -1 : 1);
+    if (w < 0.02) { const k = Math.min(1, dt * 3); this.legPh += (Math.round(this.legPh / Math.PI) * Math.PI - this.legPh) * k; }
+    for (let i = 0; i < 2; i++) {
+      const L = this.legs[i], R0 = this.legRest[i], ph = this.legPh + i * Math.PI, lift = Math.max(0, Math.cos(ph)) * w;
+      const hip = -Math.sin(ph) * 0.3 * w, knee = lift * 0.5, hock = -lift * 0.85;
+      if (L[0]) L[0].rotation.x = R0[0] + hip; if (L[1]) L[1].rotation.x = R0[1] + knee; if (L[2]) L[2].rotation.x = R0[2] + hock;
+      if (L[3]) L[3].rotation.x = R0[3] - (hip + knee + hock) + Math.max(0, -Math.cos(ph)) * Math.sin(ph) * 0.25 * w;
+    }
+    this.model.position.y = -0.14 * w * Math.max(0, Math.cos(2 * this.legPh));
+    this.model.rotation.z = Math.sin(this.legPh) * 0.025 * w;
+    if (this.cannon) this.cannon.rotation.x += (clamp(-this.aimPitch, -0.35, 0.5) - this.cannon.rotation.x) * Math.min(1, dt * 5);
+    if (!this.alive || !this.piloted) { this.model.rotation.x += (0.05 - this.model.rotation.x) * Math.min(1, dt * 2); }
   }
 }
 
 // Pilot: rigged Mixamo soldier (three.js example asset) in a pressure helmet and life-support pack.
-import { loadGLTF } from './assets.js?v=23';
-import { cloneSkinned } from './lib.js?v=23';
+import { loadGLTF } from './assets.js?v=61';
+import { cloneSkinned } from './lib.js?v=61';
 let pilotTpl = null;
 export async function loadPilot() {
   if (pilotTpl) return pilotTpl;
@@ -109,17 +188,18 @@ export function makePilot(suit = 0xdad6cd, accent = 0x5980a6, opts = {}) {
   const armed = opts.armed !== false;
   const T = pilotTpl, root = new THREE.Group(), body = cloneSkinned(T.scene);
   body.scale.setScalar(T.k); body.position.y = T.y0 * T.k; body.rotation.y = Math.PI; root.add(body);
-  const enemy = suit !== 0xdad6cd, under = new THREE.Color(enemy ? 0x40362f : 0x63666a), puff = 0.008 / T.k;
+  const enemy = suit !== 0xdad6cd, under = new THREE.Color(enemy ? 0x40362f : 0x3a3d41), puff = 0.008 / T.k;
   const bones = {};
   body.traverse((o) => {
     if (o.isBone) bones[o.name.replace(/^mixamorig:?/, '')] = o;
     if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); if (!/visor/i.test(o.material.name)) { o.material.map = null; o.material.metalnessMap = null; o.material.roughnessMap = null; o.material.emissiveMap = null; o.material.needsUpdate = true; o.material.color.copy(under); o.material.roughness = 0.92; o.material.metalness = 0; o.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(objectNormal) * ' + puff.toFixed(4) + ';'); }; } else o.visible = false; }
   });
   root.updateMatrixWorld(true);
-  const ws = new THREE.Vector3(), mount = (bone) => { const g = new THREE.Group(); bone.getWorldScale(ws); g.scale.setScalar(1 / ws.x); bone.add(g); return g; };
-  const mPlate = new THREE.MeshPhysicalMaterial({ color: enemy ? 0x3f3430 : 0x6f6d68, roughness: 0.72, metalness: 0 });
-  const mDust = new THREE.MeshStandardMaterial({ color: enemy ? 0x3c2f27 : 0x67605a, roughness: 0.85, metalness: 0 });
-  const mCloth = new THREE.MeshStandardMaterial({ color: enemy ? 0x33291f : 0x4b4d50, roughness: 0.95, metalness: 0 });
+  const ws = new THREE.Vector3(), mounts = [], mount = (bone) => { const g = new THREE.Group(); bone.getWorldScale(ws); g.scale.setScalar(1 / ws.x); bone.add(g); mounts.push(g); return g; };
+  const mPlate = new THREE.MeshPhysicalMaterial({ color: enemy ? 0x3f3430 : 0xa9a59c, roughness: 0.6, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.6 });
+  const mDust = new THREE.MeshStandardMaterial({ color: enemy ? 0x3c2f27 : 0x8a8176, roughness: 0.82, metalness: 0 });
+  const mCloth = new THREE.MeshStandardMaterial({ color: enemy ? 0x33291f : 0x2e3134, roughness: 0.95, metalness: 0 });
+  const mHose = new THREE.MeshStandardMaterial({ color: 0x1f2124, roughness: 0.88, metalness: 0 }), mWeb = new THREE.MeshStandardMaterial({ color: enemy ? 0x2c2520 : 0x4a4a3f, roughness: 0.93, metalness: 0 }), mHaz = new THREE.MeshStandardMaterial({ color: 0xc4652a, roughness: 0.6, metalness: 0 });
   const bellows = (p, r, ys) => { for (const y of ys) { const b = add(p, new THREE.TorusGeometry(r * 0.86, 0.009, 8, 20), mCloth, 0, y, 0); b.rotation.x = Math.PI / 2; } };
   const shell = (p, r1, r2, h, y, mat, a0, a1) => { const s = add(p, new THREE.CylinderGeometry(r1, r2, h, 20, 1, true, a0, a1), mat, 0, y, 0); s.material = mat; return s; };
   mPlate.side = mDust.side = THREE.DoubleSide;
@@ -169,9 +249,27 @@ export function makePilot(suit = 0xdad6cd, accent = 0x5980a6, opts = {}) {
   for (const n of ['LeftUpLeg', 'RightUpLeg']) if (bones[n]) { const m = mount(bones[n]); shell(m, 0.118, 0.1, 0.27, 0.2, mPlate, Math.PI * 0.62, Math.PI * 1.5); bellows(m, 0.1, [0.045]); add(m, rbox(0.11, 0.13, 0.05, 0.015), mCloth, n[0] === 'L' ? 0.11 : -0.11, 0.22, 0.02); add(m, rbox(0.17, 0.25, 0.09, 0.035), mPlate, 0, 0.2, -0.06); for (const sx of [-1, 1]) add(m, rbox(0.045, 0.2, 0.15, 0.02), mPlate, sx * 0.085, 0.19, 0); add(m, rbox(0.1, 0.05, 0.02, 0.008), mDark, 0, 0.12, -0.108); }
   for (const n of ['LeftLeg', 'RightLeg']) if (bones[n]) { const m = mount(bones[n]); const k = add(m, new THREE.SphereGeometry(0.076, 18, 14), mPlate, 0, 0.0, -0.06); k.scale.set(1, 1.15, 0.72); bellows(m, 0.078, [0.045]); add(m, rbox(0.13, 0.3, 0.085, 0.03), mDust, 0, 0.2, -0.045); add(m, rbox(0.115, 0.2, 0.06, 0.025), mDust, 0, 0.22, 0.055); shell(m, 0.082, 0.07, 0.24, 0.22, mDust, 0, Math.PI * 2); add(m, rbox(0.06, 0.16, 0.012, 0.005), mDark, 0, 0.2, -0.09); add(m, new THREE.CylinderGeometry(0.07, 0.07, 0.025, 14), mStrip, 0, 0.34, 0); }
   for (const n of ['LeftFoot', 'RightFoot']) if (bones[n]) { const m = mount(bones[n]); add(m, rbox(0.135, 0.22, 0.12, 0.04), mDust, 0, 0.09, 0); add(m, rbox(0.13, 0.03, 0.115, 0.01), mDark, 0, 0.02, 0); }
+  // Life support and kit: hoses from the pack over the shoulders to the chest regulator, chest rig pouches, belt pouches and a GASHR holster
+  if (pack) {
+    for (const sx of [-1, 1]) {
+      const c = new THREE.CatmullRomCurve3([new THREE.Vector3(sx * 0.11, 0.3, -0.14), new THREE.Vector3(sx * 0.165, 0.39, -0.03), new THREE.Vector3(sx * 0.16, 0.34, 0.09), new THREE.Vector3(sx * 0.07, 0.17, 0.165)]);
+      add(pack, new THREE.TubeGeometry(c, 24, 0.017, 8), mHose);
+      for (const t of [0.35, 0.7]) { const p = c.getPoint(t); add(pack, new THREE.TorusGeometry(0.021, 0.006, 6, 12), mSteel, p.x, p.y, p.z).lookAt(pack.localToWorld(c.getPoint(t + 0.05))); }
+      add(pack, rbox(0.085, 0.09, 0.05, 0.015), mWeb, sx * 0.095, -0.16, 0.165); add(pack, rbox(0.07, 0.012, 0.052, 0.004), mWeb, sx * 0.095, -0.105, 0.168);
+      add(pack, rbox(0.05, 0.02, 0.006, 0.004), mHaz, sx * 0.16, 0.19, -0.279);
+    }
+    add(pack, new THREE.CylinderGeometry(0.035, 0.035, 0.03, 16), mSteel, 0, 0.17, 0.17).rotation.x = Math.PI / 2;
+    add(pack, rbox(0.13, 0.03, 0.008, 0.006), mAcc, 0, 0.06, 0.17);
+  }
+  if (bones.Hips) { const h = mount(bones.Hips);
+    for (const sx of [-1, 1]) add(h, rbox(0.075, 0.1, 0.07, 0.02), mWeb, sx * 0.19, -0.01, -0.05);
+    add(h, rbox(0.16, 0.08, 0.06, 0.02), mWeb, 0, 0.0, -0.15);
+    const hol = add(h, new THREE.CylinderGeometry(0.03, 0.03, 0.16, 14), mDark, -0.2, -0.06, 0.05); hol.rotation.z = 0.15; add(hol, new THREE.CylinderGeometry(0.032, 0.032, 0.025, 14), mHaz, 0, 0.07, 0);
+  }
   const fingers = Object.keys(bones).filter((n) => /Hand(Index|Middle|Ring|Pinky|Thumb)\d/.test(n)).map((n) => bones[n]), qc = new THREE.Quaternion(), qt = new THREE.Quaternion();
   const flames = [];
   if (pack) for (const sx of [-1, 1]) { const f = add(pack, new THREE.ConeGeometry(0.04, 0.34, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x9cc6ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), sx * 0.09, -0.45, -0.22); f.rotation.x = Math.PI; f.castShadow = false; f.visible = false; flames.push(f); }
+  weather({ traverse: (f) => { for (const g of mounts) g.traverse(f); } }, { base: root.position, foot: 0.5, amt: 0.85 });
   let gun = null;
   const RG = new THREE.Vector3(0, -0.07, -0.075), LG = new THREE.Vector3(0, -0.055, 0.165);
   if (armed) { gun = buildRifle(accent); root.add(gun); RG.copy(gun.userData.rg); LG.copy(gun.userData.lg); }

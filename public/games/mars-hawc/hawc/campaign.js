@@ -1,5 +1,5 @@
 // Conquest campaign: agencies, stations on real Martian sites, ore economy, operations, story.
-import { AGENCIES } from './levels.js?v=23';
+import { AGENCIES, ROSTER } from './levels.js?v=61';
 
 // Stations sit on real landing sites; 'probe' is the mission that put hardware there first.
 export const STATIONS = [
@@ -72,23 +72,24 @@ export const COMMANDERS = {
 };
 export const STORY = {
   intro: (ag, side) => [
-    'Mars, 2061. Seven agencies live here, each on the ground its first probe reached. The Phobos Accord kept the peace: shared landing pads, no weapons on the surface.',
-    'Everything on Mars runs on ice. Dig it, split it, add carbon dioxide from the air, and you get methane and oxygen: fuel for the cells in every HAWC, rover and Hab, and for the tankers that are the only ride home.',
-    'Then came the Dust Year. Five months of storm, solar fields dead, reactors running everything. Reserves ran dry and every agency started counting the ice under its neighbours.',
-    'Starfall Industries owns the Ares Ring, the fuel depot in orbit. Its Founder calls himself Administrator of Mars and doubled the price of a seat home.',
-    'The Darken Syndicate built every HAWC on the planet under contract. When the Accord cracked it kept the machines, took the old landing sites and their glaciers, and started selling propellant to whoever pays most.',
-    `${COMMANDERS[side] || 'Your commander'}: "Whoever holds the ice decides who stays and who goes home. You fly a Striker for ${ag.name}. Hold our plant, take back the ice, and end Darken before the next window closes."`,
+    'Mars, 2061. Seven agencies live on the ground their first probes reached. For thirty years the Phobos Accord kept weapons off the surface.',
+    'Everything here runs on ice. Split it, add carbon dioxide from the air, and you get methane and oxygen: fuel for every HAWC, rover and Hab, and for the tankers that are the only way home.',
+    'The Darken Syndicate built every HAWC on Mars. Starfall Industries owns the Ares Ring, the fuel depot in orbit, and the only fleet going home this window.',
+    `Noor Kale, callsign Kite, flew Darken's acceptance trials for the Striker, then signed with ${ag.name}. Her wingman on those trials was Elias Varga. Six sols ago Darken stopped delivering and took the old landing sites. Varga went with them.`,
+    `${COMMANDERS[side] || 'Your commander'}: "Kale. Varga flies for them now, callsign Vex, and he knows every trick you taught him. Take back the ice before the window opens."`,
   ],
   acts: [
-    { at: 0, title: 'Act I · Hold the plant', line: 'Keep your colony and its propellant plant running. Every cell you burn is one you made.' },
-    { at: 4, title: 'Act II · The ice war', line: 'The agencies are fighting each other for glaciers while Darken sells fuel to both sides.' },
-    { at: 8, title: 'Act III · The window', line: 'The launch window opens in forty sols. Darken is lifting fuel to the Ares Ring to buy Starfall\'s fleet.' },
+    { at: 0, title: 'Act I · Dominance', line: "You are the best Striker pilot on Mars and Darken's pilots know it. Take back the ice while that still counts." },
+    { at: 3, title: 'Act II · Kill code', line: 'Darken built every HAWC on Mars with a way to switch it off, and now they are using it. Anything they built can die under you. Take what they fly.' },
+    { at: 6, title: 'Act III · The ice lie', line: "A survey pulled from a Darken wreck says the glaciers hold a third of what Starfall reported. Mars can't keep everyone. The war is the plan." },
+    { at: 9, title: 'Act IV · Reversal', line: 'The kill code is sent from the Ares Ring. Take the Ring and every Darken machine is yours to switch off.' },
   ],
   beats: [
-    [3, 'Darken has noticed you. The Foreman has put a price on your Striker.'],
-    [4, 'Act II. CNSA and ESA are fighting over the Utopia glacier. Darken is selling fuel to both.'],
-    [6, 'The other agencies will talk ceasefire if you break a Darken shield first.'],
-    [8, 'Act III. Darken is lifting propellant to the Ares Ring. If the Founder sells them the fleet, nobody else goes home.'],
+    [1, 'Darken pilots are talking about you on the open channel. Their oldest, Mother, wants to meet you.'],
+    [3, 'Darken has started sending a kill code to every HAWC it ever built. Ours included. The GASHR burns out a stolen hull\'s transponder, so those stay clean.'],
+    [5, "Vex was seen at three stations this week. He isn't defending them. He is looking for you."],
+    [6, 'The survey is real. Starfall has known for two years how much ice is left. Varga knew too.'],
+    [8, 'Saint is telling Darken pilots the Founder has seats home for the loyal. There are forty seats.'],
     [10, 'Every agency is watching you now. Take the last Darken stations and the Accord comes back to the table.'],
   ],
   ending: (c, ag) => `No Darken station is left on Mars. The agencies meet at Phobos to rewrite the Accord. ${ag.name} holds ${held(c).length} of ${STATIONS.length} stations and ${cellIncome(c)} cells of propellant a sol. That is your seat at the table.`,
@@ -96,19 +97,27 @@ export const STORY = {
 export const actOf = (c) => { const n = held(c).length; let a = STORY.acts[0]; for (const x of STORY.acts) if (n >= x.at) a = x; return a; };
 
 const rng = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-const KEY = 'marsHawc.campaign.v1';
-export function loadCampaign() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
-export function saveCampaign(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} }
-export function clearCampaign() { try { localStorage.removeItem(KEY); } catch (e) {} }
+// One save per agency, plus a pointer to the one being flown. The old single save moves over on first load.
+const KEY = 'marsHawc.campaign.v1', KA = (s) => 'marsHawc.campaign.' + s, ACT = 'marsHawc.campaign.active';
+const rd = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+export function activeSide() { try { return localStorage.getItem(ACT); } catch (e) { return null; } }
+export function savedCampaign(side) { return rd(KA(side)); }
+export function loadCampaign(side) {
+  let sd = side || activeSide();
+  if (!sd) { const old = rd(KEY); if (old?.side) { saveCampaign(old); sd = old.side; } }
+  const c = sd ? rd(KA(sd)) : null; return c ? ensureCrew(c) : null;
+}
+export function saveCampaign(c) { try { localStorage.setItem(KA(c.side), JSON.stringify(c)); localStorage.setItem(ACT, c.side); } catch (e) {} }
+export function clearCampaign(side) { try { localStorage.removeItem(KA(side || activeSide())); } catch (e) {} }
 
 export function forceOp(c, kind) { const s = STATIONS.find((x) => c.owners[x.id] !== c.side && x.owner !== 'darken'); const op = { id: 'dbg-' + kind, kind, station: s.id, owner: c.owners[s.id], threat: 1, attacker: 'darken' }; c.ops.unshift(op); return op; }
 export function newCampaign(side) {
   const owners = {}; for (const s of STATIONS) owners[s.id] = s.owner;
   const c = { side, turn: 1, ore: 600, cells: 10, owners, mk: { ac: 1, msl: 1, armor: 1, rifle: 1, jet: 1 }, support: { strike: 1, drop: 1 }, threats: {}, raided: {}, log: [], beat: 0, seed: (Math.random() * 1e9) | 0, won: false };
-  c.ops = genOps(c); return c;
+  c.ops = genOps(c); return ensureCrew(c);
 }
 export const held = (c) => STATIONS.filter((s) => c.owners[s.id] === c.side);
-export const income = (c) => held(c).reduce((a, s) => a + Math.round(s.yield * (c.raided[s.id] ? 0.5 : 1)), 0);
+export const income = (c) => held(c).reduce((a, s) => a + Math.round(s.yield * (c.raided[s.id] ? 0.5 : 1) * (c.crew?.plant?.at === s.id ? 1.25 : 1)), 0) + (c.crew?.driver?.at && c.owners[c.crew.driver.at] === c.side ? 60 : 0);
 export const station = (id) => STATIONS.find((s) => s.id === id);
 
 export function genOps(c) {
@@ -129,9 +138,10 @@ export function genOps(c) {
 export function resolve(c, op, won, stats = {}) {
   const s = station(op.station), news = [], ag = (k) => AGENCIES[k]?.name || k;
   c.score = (c.score || 0) + (stats.points || 0);
+  record(c, stats); if (c.intel > 0) c.intel--;
   let loot = 0;
   if (won) {
-    if (['capture', 'destroy', 'hijack'].includes(op.kind)) { news.push(`${nm(s)} is now an ${ag(c.side)} station. Its mine adds ${s.yield} t of ore a sol.`); c.owners[s.id] = c.side; delete c.raided[s.id]; }
+    if (['capture', 'destroy', 'hijack'].includes(op.kind)) { news.push(`${nm(s)} is now ${/^[AEIOU]/.test(ag(c.side)) ? 'an' : 'a'} ${ag(c.side)} station. Its mine adds ${s.yield} t of ore a sol.`); c.owners[s.id] = c.side; delete c.raided[s.id]; }
     if (op.kind === 'raid') { loot = Math.round(s.yield * 2.5); c.raided[s.id] = 3; news.push(`${ag(op.owner)} output at ${nm(s)} is halved for 3 sols. You took ${loot} t of ore.`); }
     if (op.kind === 'intercept') { loot = 520; news.push(`The ${ag(op.owner)} convoy never reached its lander. ${loot} t recovered.`); }
     if (op.kind === 'escort') { loot = 480; news.push(`Convoy delivered. ${loot} t of ore on its way to orbit.`); }
@@ -164,13 +174,13 @@ export function buy(c, kind, id) {
 // Build a playable mission definition from an operation.
 export function missionFor(c, op) {
   const s = station(op.station), R = rng(c.seed + c.turn * 131 + s.lat * 10), [relief, rough, craters] = TERR[s.terrain];
-  const th = op.threat, enemy = op.kind === 'defend' ? op.attacker : op.owner === c.side ? 'darken' : op.owner, eA = AGENCIES[enemy];
+  const th = Math.max(1, op.threat - ((c.intel || 0) > 0 ? 1 : 0)), enemy = op.kind === 'defend' ? op.attacker : op.owner === c.side ? 'darken' : op.owner, eA = AGENCIES[enemy];
   const hours = [7.6, 9.5, 11.8, 14.2, 16.4, 17.5, 20.5, 23.2], hour = hours[Math.floor(R() * hours.length)];
   const sky = R() < 0.18 ? 'dust' : 'day', ls = Math.floor(R() * 360);
   const time = hour < 6 || hour > 19 ? 'Night' : hour > 17 ? 'Dusk' : hour < 10 ? 'Morning' : hour < 15 ? 'Midday' : 'Afternoon';
   const T = (base) => base.slice(0, 2 + th).map((g) => g);
-  const pool = [['talon', 'rush', 2], ['talon', 'flank', 2], ['vulture', 'rush', 1 + (th > 1)], ['boulder', 'snipe', 1], ['talon', 'rush', 1 + th]];
-  const waves = []; const nW = 1 + th; for (let i = 0; i < nW; i++) { const w = [pool[Math.floor(R() * 3)]]; if (i > 0) w.push(pool[2 + Math.floor(R() * 3)]); if (i === nW - 1 && th >= 3) w.push(['stalker', 'rush', 1]); waves.push(w); }
+  const pool = [['talon', 'rush', 2], ['talon', 'flank', 2], ['vulture', 'rush', 1 + (th > 1)], ['boulder', 'snipe', 1], ['talon', 'rush', 1 + th], ['hawk', 'flank', 1]];
+  const waves = []; const nW = 1 + th; for (let i = 0; i < nW; i++) { const w = [pool[Math.floor(R() * 3)]]; if (i > 0) w.push(pool[2 + Math.floor(R() * 4)]); if (i === nW - 1 && th >= 3) w.push(['stalker', 'rush', 1]); waves.push(w); }
   const arc0 = Math.floor(R() * 360), arc = [arc0, arc0 + 80];
   const guards = (n, cx, cz, rad) => { const g = []; for (let i = 0; i < n; i++) { const a = R() * 6.28, r = rad * (0.4 + R() * 0.6); g.push([i === 0 && th >= 3 ? 'stalker' : ['talon', 'talon', 'boulder', 'vulture'][Math.floor(R() * 4)], ['anchor', 'patrol', 'sentry'][i % 3], [cx + Math.cos(a) * r, cz + Math.sin(a) * r]]); } return g; };
   const L = {
@@ -207,4 +217,36 @@ export function missionFor(c, op) {
   L.brief = `${L.brief} ${why}`.trim(); L.ice = ice;
   L.intel = `${eA ? eA.name : 'Darken'} threat ${'I'.repeat(th)} · ${time}${sky === 'dust' ? ', dust storm' : ''}`;
   return L;
+}
+
+// Crew, prisoners and captured hulls. Older saves get a crew on load.
+export function ensureCrew(c) {
+  if (!c) return c; const R = ROSTER[c.side] || ROSTER.nasa;
+  c.crew = c.crew || { wing: { name: R.wing[0], alive: true, on: true, sorties: 0 }, wingN: 0, mech: { name: R.mech }, plant: { name: R.plant, at: null }, driver: { name: R.driver, at: null } };
+  c.prisoners = c.prisoners || 0; c.hulls = c.hulls || []; c.memorial = c.memorial || []; c.hull = c.hull ?? 1; c.reserve = c.reserve || 0; c.intel = c.intel || 0;
+  c.support = c.support || {}; c.support.crawl = c.support.crawl ?? 2;
+  return c;
+}
+export function record(c, stats = {}) {
+  ensureCrew(c); const W = c.crew.wing;
+  if (stats.prisoners) c.prisoners += stats.prisoners;
+  if (stats.hulls?.length) c.hulls.push(...stats.hulls.map((h) => ({ ...h, sol: c.turn })));
+  if (stats.hull != null) c.hull = Math.max(0.35, stats.hull);
+  if (stats.reserveUsed) c.reserve = Math.max(0, c.reserve - 1);
+  if (W.alive && stats.wingFlew) W.sorties++;
+  if (stats.wingLost && W.alive) { W.alive = false; c.memorial.push({ name: W.name, sol: c.turn, sorties: W.sorties }); }
+}
+export const repairCost = (c) => Math.round((1 - (c.hull ?? 1)) * 400);
+export const stripValue = (h) => Math.round(120 + 280 * (h.k || 0));
+export function crewAct(c, act, arg) {
+  ensureCrew(c); const W = c.crew.wing, R = ROSTER[c.side] || ROSTER.nasa;
+  if (act === 'wingToggle') { if (!W.alive) return false; W.on = !W.on; return true; }
+  if (act === 'recruit') { if (W.alive || c.ore < 200) return false; c.ore -= 200; c.crew.wingN = (c.crew.wingN || 0) + 1; c.crew.wing = { name: R.wing[c.crew.wingN % R.wing.length], alive: true, on: true, sorties: 0 }; return true; }
+  if (act === 'repair') { const cost = repairCost(c); if (!cost || c.ore < cost) return false; c.ore -= cost; c.hull = 1; return true; }
+  if (act === 'plant' || act === 'driver') { const h = held(c); if (!h.length) return false; const i = h.findIndex((s) => s.id === c.crew[act].at); c.crew[act].at = h[(i + 1) % h.length].id; return true; }
+  if (act === 'trade') { if (c.prisoners <= 0) return false; c.prisoners--; c.cells = (c.cells ?? 0) + 2; return true; }
+  if (act === 'question') { if (c.prisoners <= 0) return false; c.prisoners--; c.intel = (c.intel || 0) + 1; return true; }
+  if (act === 'strip') { const h = c.hulls[arg]; if (!h) return false; c.hulls.splice(arg, 1); c.ore += stripValue(h); return true; }
+  if (act === 'refit') { const h = c.hulls[arg]; if (!h || c.ore < 150) return false; c.ore -= 150; c.hulls.splice(arg, 1); c.reserve = (c.reserve || 0) + 1; return true; }
+  return false;
 }

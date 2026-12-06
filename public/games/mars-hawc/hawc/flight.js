@@ -1,8 +1,8 @@
 // Orbital flight: Ares Ring, 400 km over Mars. Newtonian flight with an assist toggle, ENG/WPN/SHD power split,
 // cannon + missiles, and the core loop in space: knock a ship's engines out, match speed, EVA across and take it.
-import { THREE, clamp, damp } from './lib.js?v=23';
-import { loadTex } from './assets.js?v=23';
-import { loadPilot, makePilot } from './units.js?v=23';
+import { THREE, clamp, damp } from './lib.js?v=61';
+import { loadTex } from './assets.js?v=61';
+import { loadPilot, makePilot } from './units.js?v=61';
 
 const V3 = THREE.Vector3, FWD = new V3(0, 0, 1), UPV = new V3(0, 1, 0);
 const _a = new V3(), _b = new V3(), _c = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
@@ -263,8 +263,13 @@ export class FlightMission {
   controls(dt, inp) {
     const P = this.player, D = P.D, sens = (this.opts.sens ?? 1) * 0.0032, inv = this.opts.invertY ? -1 : 1;
     if (P.disabled) { P.throttle = 0; return; }
-    P.stick.x = clamp(P.stick.x + inp.dx * sens, -1, 1); P.stick.y = clamp(P.stick.y - inp.dy * sens * inv, -1, 1);
-    const cen = Math.exp(-1.4 * dt); P.stick.x *= cen; P.stick.y *= cen;
+    if (inp.stick) { // no mouse capture: the cursor's offset from centre is the stick
+      const dz = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.12) / 0.88;
+      P.stick.x = dz(inp.ax || 0); P.stick.y = -dz(inp.ay || 0) * inv;
+    } else {
+      P.stick.x = clamp(P.stick.x + inp.dx * sens, -1, 1); P.stick.y = clamp(P.stick.y - inp.dy * sens * inv, -1, 1);
+      const cen = Math.exp(-1.4 * dt); P.stick.x *= cen; P.stick.y *= cen;
+    }
     const k = inp.keys; P.rollIn = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
     if (k.has('KeyW')) P.throttle = Math.min(1, P.throttle + dt * 0.6); if (k.has('KeyS')) P.throttle = Math.max(0, P.throttle - dt * 0.6);
     P.boosting = k.has('ShiftLeft') || k.has('ShiftRight');

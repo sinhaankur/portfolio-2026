@@ -1,10 +1,13 @@
-import { THREE, clamp, lerp, sstep, fbm, rng, sunVector } from './lib.js?v=23';
-import { placeHeritage } from './probes.js?v=23';
-import { buildHorizon } from './horizon.js?v=23';
-import { loadTex, loadHeight, loadGLTF, getTemplate, instantiate } from './assets.js?v=23';
-import { buildAtmos, softDot } from './atmos.js?v=23';
-import { buildBase, flags, animateFlags, mats, colonyPads } from './base.js?v=23';
-export { buildRelay, buildMeson } from './base.js?v=23';
+import { THREE, clamp, lerp, sstep, fbm, rng, sunVector } from './lib.js?v=61';
+import { weather, weatherEach } from './weather.js?v=61';
+import { placeHeritage } from './probes.js?v=61';
+import { planCrossing, buildCrossing } from './crossings.js?v=61';
+import { buildHorizon } from './horizon.js?v=61';
+import { placeCity } from './city.js?v=61';
+import { loadTex, loadHeight, loadGLTF, getTemplate, instantiate } from './assets.js?v=61';
+import { buildAtmos, softDot } from './atmos.js?v=61';
+import { buildBase, flags, animateFlags, mats, colonyPads } from './base.js?v=61';
+export { buildRelay, buildMeson } from './base.js?v=61';
 
 export const SKIES = {
   day: { horizon: '#d8a67c', zenith: '#9a6f56', glow: '#ffe3bd', fog: '#c89a74', sun: '#fff0dc', sunI: 2.7, hemiSky: '#ecc6a0', hemiGround: '#6e4c38', hemiI: 0.85, exposure: 0.95 },
@@ -51,9 +54,11 @@ export async function buildWorld(scene, L, quality = 1, opts = {}) {
   };
   for (const p of pads) p.h = rawH(p.x, p.z);
   const H0 = pads.length ? pads[0].h : rawH(0, 0);
+  const cross = planCrossing(lay, pads);
   const genH = (x, z) => {
     let h = rawH(x, z);
     for (const p of pads) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r * 1.8) h = lerp(h, p.h, sstep(p.r * 1.8, p.r, d)); }
+    if (cross) h += cross.cut(x, z);
     return h - H0;
   };
   const NV = N + 1, H = new Float32Array(NV * NV);
@@ -110,11 +115,15 @@ export async function buildWorld(scene, L, quality = 1, opts = {}) {
 
   // Rocks — real meshes, instanced
   const colliders = [];
-  const base = buildBase(heightAt, lay, L.lat); scene.add(base.group); colliders.push(...base.colliders);
+  const base = buildBase(heightAt, lay, L.lat); scene.add(base.group); weatherEach(base.group, { foot: 2.2 }); colliders.push(...base.colliders);
   const heritage = placeHeritage(scene, L, heightAt, colliders, lay.start);
   const rockTpl = await Promise.all(['mars_rock_1', 'mars_rock_2', 'mars_rock_3'].map((n) => loadGLTF(n)));
   const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
-  const avoid = [...pads];
+  const avoid = [...pads]; if (cross) avoid.push(...cross.avoid);
+  const crossing = cross ? buildCrossing(scene, cross, heightAt, normalAt, WORLD.PLAY + 160) : null;
+  const isCapital = opts.city || L.site === 'Founder City' || (Math.abs((L.lat ?? 0) - 40.5) < 1 && Math.abs((L.lon ?? 0) + 171.5) < 1);
+  const city = isCapital ? placeCity(scene, crossing ? crossing.groundAt : heightAt, avoid, colliders, lay.start) : null;
+  if (crossing) for (const g of crossing.group.children) if (g.isGroup) weatherEach(g, { foot: 1.5 });
   if (lay.shield) avoid.push({ x: lay.shield[0], z: lay.shield[1], r: 30 });
   for (let t = 0; t < 3; t++) {
     let mesh; rockTpl[t].scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
@@ -130,6 +139,7 @@ export async function buildWorld(scene, L, quality = 1, opts = {}) {
       const big = R() < 0.35;
       const sc2 = big ? 4 + R() * 8 : 1.2 + R() ** 2 * 2.6;
       if (avoid.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + sc2 + 4)) continue;
+      if (crossing && crossing.soilAt(x, z) > 0.2) continue; // loose sand buries rocks
       pv.set(x, heightAt(x, z) - sc2 * 0.18, z); e.set(R() * 6, R() * 6, R() * 6); qq.setFromEuler(e); sv.set(sc2, sc2 * (0.55 + R() * 0.5), sc2 * (0.8 + R() * 0.4));
       im.setMatrixAt(n++, m4.compose(pv, qq, sv));
       if (big) colliders.push({ x, z, r: sc2 * 0.45 });
@@ -148,6 +158,7 @@ export async function buildWorld(scene, L, quality = 1, opts = {}) {
     while (c < n && tries++ < n * 4) {
       const a = R() * 6.283, r = Math.sqrt(R()) * (WORLD.PLAY + 60), x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (avoid.some((q) => Math.hypot(x - q.x, z - q.z) < q.r)) continue;
+      if (crossing && crossing.soilAt(x, z) > 0.2) continue;
       const s = 0.12 + R() ** 3 * 0.9;
       pv.set(x, heightAt(x, z) + s * 0.15, z); e.set(R() * 0.5, R() * 6, R() * 0.5); qq.setFromEuler(e); sv.set(s, s, s * (0.7 + R() * 0.6));
       im.setMatrixAt(c++, m4.compose(pv, qq, sv));
@@ -164,11 +175,11 @@ export async function buildWorld(scene, L, quality = 1, opts = {}) {
   const wind = atmos.wind; const moteOp = motes.material.opacity; const M_ = mats();
 
   const world = {
-    heightAt, normalAt, colliders, sunDir, sun, hemi, sky, terrain, pads, atmos, base, heritage, horizon,
+    heightAt: crossing ? crossing.groundAt : heightAt, normalAt: crossing ? crossing.normalAt : normalAt, crossing, city, colliders, sunDir, sun, hemi, sky, terrain, pads, atmos, base, heritage, horizon,
     get exposure() { return atmos.exposure; }, get night() { return atmos.night; }, get windLevel() { return atmos.windLevel; }, get buffet() { return atmos.buffet; }, clock: () => atmos.clock(),
     update(dt, focus, cam) {
-      atmos.update(dt, focus, cam); horizon?.update(atmos.sunDir);
-      const n = atmos.night;
+      atmos.update(dt, focus, cam); horizon?.update(atmos.sunDir); crossing?.update(dt);
+      const n = atmos.night; city?.update(n);
       for (const l of base.lamps) l.light.intensity = l.k * n;
       for (const [mt, d0, d1] of M_.glows) mt.emissiveIntensity = lerp(d0, d1, n);
       motes.material.opacity = moteOp * (0.04 + 0.96 * atmos.day);
@@ -202,11 +213,12 @@ export function buildShield(r) {
 
 export async function buildDropship() {
   const t = await getTemplate('dropship', { length: 24 });
-  const o = instantiate(t); o.position.y = 0.2; return o;
+  const o = instantiate(t); o.position.y = 0.2; weather(o, { foot: 0, amt: 0.8 }); return o;
 }
 export async function buildCrates(n, R) {
   const t = await getTemplate('mars_crate', { length: 1.9 });
   const g = new THREE.Group();
   for (let i = 0; i < n; i++) { const o = instantiate(t); o.position.set((R() - 0.5) * 7, 0, (R() - 0.5) * 5); o.rotation.y = R() * 6; g.add(o); }
+  weather(g, { foot: 0, amt: 0.9 });
   return g;
 }

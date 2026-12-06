@@ -1,14 +1,16 @@
 // Anatomy specs for every inspectable asset: how to build it, which meshes stay solid in x-ray, internal systems for imported hulls, and numbered callouts.
 // Coordinates: `L(x,y,z)` is the asset's own build space; `f(fx,fy,fz)` is a fraction of its bounding box. Both resolve to hangar-holder space.
-import { THREE } from './lib.js?v=23';
-import { mats, buildRelay, buildMeson, habDome, hab, mineRig, tanks, solarRow, pad, rover } from './base.js?v=23';
-import { loadPilot, makePilot } from './units.js?v=23';
-import { lander, launchTower, controlTower, percy } from './kit2.js?v=23';
-import { kestrel, raptor, courier } from './flight.js?v=23';
-import { buildMech } from './mechs.js?v=23';
-import { halberd } from './ships2.js?v=23';
-import { buildWalker } from './mechs2.js?v=23';
-import { buildRifle } from './kit2.js?v=23';
+import { THREE } from './lib.js?v=61';
+import { mats, buildRelay, buildMeson, habDome, hab, mineRig, tanks, solarRow, pad, rover } from './base.js?v=61';
+import { loadPilot, makePilot } from './units.js?v=61';
+import { lander, launchTower, controlTower, percy } from './kit2.js?v=61';
+import { buildCity } from './city.js?v=61';
+import { kestrel, raptor, courier } from './flight.js?v=61';
+import { buildMech } from './mechs.js?v=61';
+import { halberd } from './ships2.js?v=61';
+import { buildWalker } from './mechs2.js?v=61';
+import { loadFbx } from './fbx.js?v=61';
+import { buildRifle, buildCutter } from './kit2.js?v=61';
 
 const Y = new THREE.Vector3(0, 1, 0);
 export function kit(g) {
@@ -61,11 +63,32 @@ const mechEntry = (kind, make = buildMech, arms = null) => { const E = {
     ['Knee rams', 'Twin hydraulic rams behind each shin', P(A.knee)],
     ['Feet', 'Wide pads with toe plates for loose regolith', P(A.foot)],
   ].filter(Boolean); } }; return E; };
+// Mattock: the MBT-70 hull as the Union tank; parts follow how the real prototype worked, with a Mars power train.
+const mattockParts = ({ f }) => [
+  ['Gun-launcher', '152 mm. The MBT-70 fired shells or a guided round from one barrel', f(0.5, 0.74, 0.8)],
+  ['Autoloader', 'In the turret bustle, so the crew is three, not four', f(0.5, 0.7, 0.3)],
+  ['Driver capsule', 'The driver sat in the turret in a capsule that turned against it, so he always faced forward', f(0.62, 0.66, 0.62)],
+  ['Turret ring', 'Turns 360° under the mouse while the hull keeps its heading', f(0.72, 0.55, 0.52)],
+  ['Hydropneumatic struts', 'Gas-oil springs raise, lower and tilt the hull. The MBT-70 could kneel behind a ridge', f(0.09, 0.2, 0.5)],
+  ['Drive motors', 'One electric motor per road-wheel station. Diesel needs air Mars does not have', f(0.91, 0.16, 0.34)],
+  ['Cell bay', 'Methalox fuel cells, armoured, in the rear hull', f(0.5, 0.36, 0.16)],
+  ['SOFC stack', 'Turns cell methane and oxygen into drive power', f(0.5, 0.34, 0.3)],
+];
 export const ANATOMY = {
+  city: { ghost: false, build: () => { const c = buildCity(() => 0, { seed: 41 }); c.update(0.35); c.group.scale.setScalar(0.03); const w = new THREE.Group(); w.add(c.group); return w; },
+    parts: ({ L }) => { const k = 0.03; return [['Founder Tower', '66 m tower on the central plaza, ramp spiralling up the outside', L(0, 66 * k, 0)], ['Habitat blocks', 'Octagonal domes, four to a block, ringed by pressurised tubes', L(-40 * k, 10 * k, -40 * k)],
+      ['Farm domes', 'Geodesic glass over hydroponic beds', L(132 * k, 10 * k, -48 * k)], ['Greenhouse vaults', 'Long glass tunnels, three crop rows each', L(150 * k, 6 * k, 16 * k)],
+      ['Factory halls', 'Vaulted sheds for HAWC and rover assembly', L(-150 * k, 9 * k, -40 * k)], ['Tank farm', 'Methane and oxygen spheres from the Sabatier plant', L(-146 * k, 12 * k, 50 * k)],
+      ['Solar field', 'Tilted panel rows; the reactors carry the night', L(0, 2 * k, -150 * k)], ['Launch field', 'Two pads with Starship-class landers standing', L(55 * k, 50 * k, 168 * k)]]; } },
+  hawk: { ghost: false, build: () => loadFbx('hawk'), parts: () => [] },
+  fighter: { ghost: false, build: () => loadFbx('fighter'), parts: () => [] },
   bastion: mechEntry('bastion'), warden: mechEntry('warden'),
   jackal: mechEntry('jackal', buildWalker, ['Six-barrel rotary cannon, drum-fed', 'Six-tube missile pod', 'Four-tube launcher beside a light gun turret']),
   lancer: mechEntry('lancer', buildWalker, ['Long single-barrel cannon', 'Long single-barrel cannon', 'Search radar under a radome']),
   ballista: mechEntry('ballista', buildWalker, ['Six-tube missile pod', 'Six-tube missile pod', 'Six-tube roof battery']),
+  cutter: { ghost: false, build: () => { const r = buildCutter(); r.scale.setScalar(4); r.position.y = 1.2; const w = new THREE.Group(); w.add(r); return w; },
+    parts: ({ L }) => [['Ceramic blade', 'Heats to 1,400 °C, edge first', L(0, 1.1, 2.4)], ['Heat-sink spine', 'Teeth shed heat between cuts', L(0, 1.44, 1.6)], ['Emitter ring', 'Drives the current through the blade', L(0, 1.18, 0.54)],
+      ['Methalox micro-cells', 'Three cells, 40 s lit. Swap from the suit', L(0.08, 1.18, -0.36)], ['Grip', 'Gloved two-finger guard', L(0, 1.2, -1.12)]] },
   rifle: { ghost: false, build: () => { const r = buildRifle(); r.scale.setScalar(4); r.position.y = 1.2; const w = new THREE.Group(); w.add(r); return w; },
     parts: ({ L }) => [['Twin muzzle', 'Rifle bore over the GASHR tube', L(0, 1.25, 2.3)], ['PRIF44 barrel', 'Kinetic rounds, semi and burst', L(0, 1.3, 1.7)], ['GASHR tube', 'Fires gas canisters that force a pilot out', L(0, 1.06, 1.5)],
       ['Canister drum', 'Holds five GASHR canisters', L(0.24, 1.12, 0.24)], ['Curved magazine', 'Cyan strip shows rounds left', L(0, 0.75, -1.1)], ['Optic', 'Links to the helmet display', L(0, 1.62, 0.1)], ['Bullpup stock', 'Short enough to use inside a cockpit', L(0, 1.15, -1.45)]] },
@@ -325,3 +348,4 @@ export const ANATOMY = {
     ],
   },
 };
+ANATOMY.mattock = { ...ANATOMY.boulder, parts: mattockParts };

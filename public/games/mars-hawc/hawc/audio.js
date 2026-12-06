@@ -36,7 +36,11 @@ export class Sfx {
   cannon(d) { this.noise(0.18, { f: 2400, f2: 300, gain: 0.35, d }); this.tone(90, 0.16, { type: 'triangle', gain: 0.4, to: 40, d }); }
   rifle(d) { this.noise(0.08, { f: 3000, f2: 900, gain: 0.18, d }); }
   missile(d) { this.noise(0.7, { f: 600, f2: 2400, type: 'bandpass', q: 1.2, gain: 0.3, d }); }
-  bolt(d) { this.tone(620, 0.16, { type: 'sawtooth', gain: 0.08, to: 180, d }); this.noise(0.1, { f: 1800, gain: 0.12, d }); }
+  bolt(d) { this.tone(1500, 0.14, { type: 'sawtooth', gain: 0.07, to: 300, d }); this.noise(0.06, { f: 5000, type: 'highpass', gain: 0.06, d }); }
+  shell(d) { this.noise(0.5, { f: 1400, f2: 90, gain: 0.6, d }); this.tone(60, 0.5, { type: 'sine', gain: 0.7, to: 24, d }); this.tone(220, 0.08, { type: 'square', gain: 0.12, to: 80, d }); }
+  charge(d, dur = 0.7) { this.tone(180, dur, { type: 'sawtooth', gain: 0.07, to: 900, d }); }
+  sizzle(d) { this.noise(0.22, { f: 5200, type: 'highpass', gain: 0.1, d }); this.tone(2400, 0.1, { type: 'sine', gain: 0.04, to: 900, d }); }
+  ricochet(d) { this.tone(2600 + Math.random() * 900, 0.22, { type: 'sine', gain: 0.05, to: 700, d }); }
   boom(size = 1, d) { this.noise(1.2 + size * 0.6, { f: 700, f2: 60, gain: 0.7 * Math.min(1.4, size), d }); this.tone(55, 0.9, { type: 'sine', gain: 0.6, to: 28, d }); }
   // A 19-tonne foot: sub thump, regolith crunch, metal clank, then the hydraulic hiss and servo whine of the knee
   step(d, heavy = 1) {

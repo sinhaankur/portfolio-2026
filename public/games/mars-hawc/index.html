@@ -9,6 +9,7 @@
     "three": "/vendor/three-0.160.0.module.js",
     "https://cdn.jsdelivr.net/npm/three@0.160.0/+esm": "/vendor/three-0.160.0.module.js",
     "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js/+esm": "/games/mars-hawc/vendor/jsm/loaders/GLTFLoader.js",
+    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js/+esm": "/games/mars-hawc/vendor/jsm/loaders/FBXLoader.js",
     "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js/+esm": "/games/mars-hawc/vendor/jsm/utils/SkeletonUtils.js",
     "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js/+esm": "/games/mars-hawc/vendor/jsm/environments/RoomEnvironment.js",
     "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js/+esm": "/games/mars-hawc/vendor/jsm/postprocessing/EffectComposer.js",
@@ -35,6 +36,7 @@
 <x-dc>
 <helmet>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Brahmi&display=swap">
   <link rel="stylesheet" href="_ds/industry-87c1ed11-9d46-4681-9046-85ce674606c0/styles.css">
   <script src="_ds/industry-87c1ed11-9d46-4681-9046-85ce674606c0/_ds_bundle.js"></script>
@@ -114,20 +116,24 @@
       </div>
       <div style="position:absolute;inset:84px 28px 24px;display:flex;flex-direction:column;gap:18px;overflow:auto;pointer-events:auto;padding:4px">
         <div style="display:flex;flex-direction:column;gap:6px;max-width:720px">
-          <span style="font-family:var(--font-heading);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--color-accent-300)">New campaign</span>
+          <span style="font-family:var(--font-heading);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--color-accent-300)">Campaign</span>
           <span style="font-family:var(--font-heading);font-weight:600;font-size:44px;line-height:1">Who do you fly for?</span>
-          <span style="font-size:14.5px;line-height:1.5;color:color-mix(in srgb, var(--color-bg) 76%, transparent)">Each agency holds the sites its probes reached. More ground means more ore and more to defend.</span>
+          <span style="font-size:14.5px;line-height:1.5;color:color-mix(in srgb, var(--color-bg) 76%, transparent)">Each agency holds the sites its probes reached. More ground means more ore and more to defend. Every agency keeps its own save, so you can switch and come back.</span>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px">
           <sc-for list="{{ agencyCards }}" as="a" hint-placeholder-count="7">
-            <button data-enter="1" onClick="{{ a.onClick }}" style="display:flex;flex-direction:column;gap:12px;text-align:left;padding:16px;cursor:pointer;color:var(--color-bg);font:inherit;border:1px solid color-mix(in srgb, var(--color-bg) 18%, transparent);background:color-mix(in srgb, #030405 66%, transparent);backdrop-filter:blur(10px)" style-hover="border-color:var(--color-accent-400);background:color-mix(in srgb, var(--color-accent-900) 60%, transparent)">
+            <div style="display:flex;flex-direction:column">
+            <button data-enter="1" onClick="{{ a.onClick }}" style="flex:1;display:flex;flex-direction:column;gap:12px;text-align:left;padding:16px;cursor:pointer;color:var(--color-bg);font:inherit;border:1px solid {{ a.border }};background:color-mix(in srgb, #030405 66%, transparent);backdrop-filter:blur(10px)" style-hover="border-color:var(--color-accent-400);background:color-mix(in srgb, var(--color-accent-900) 60%, transparent)">
               <span style="display:flex;height:6px"><span style="flex:1;background:{{ a.f0 }}"></span><span style="flex:1;background:{{ a.f1 }}"></span><span style="flex:1;background:{{ a.f2 }}"></span></span>
+              <sc-if value="{{ a.hasStatus }}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;padding:3px 8px;border:1px solid var(--color-accent-400);font-family:var(--font-heading);font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:12px;white-space:nowrap;color:var(--color-accent-200)">{{ a.status }}</span></sc-if>
               <span style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-family:var(--font-heading);font-weight:600;font-size:30px;line-height:1">{{ a.name }}</span><span style="white-space:nowrap;font-family:var(--font-heading);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:color-mix(in srgb, var(--color-bg) 76%, transparent)">{{ a.full }}</span></span>
               <span style="display:flex;flex-direction:column;gap:4px">
                 <sc-for list="{{ a.sites }}" as="x" hint-placeholder-count="2"><span style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px"><span>{{ x.site }}</span><span style="color:color-mix(in srgb, var(--color-bg) 76%, transparent);text-align:right">{{ x.probe }}</span></span></sc-for>
               </span>
-              <span style="display:flex;justify-content:space-between;font-family:var(--font-heading);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--color-accent-300);border-top:1px solid color-mix(in srgb, var(--color-bg) 14%, transparent);padding-top:10px;white-space:nowrap"><span>{{ a.count }}</span><span>{{ a.ore }}</span></span>
+              <span style="display:flex;justify-content:space-between;font-family:var(--font-heading);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--color-accent-300);border-top:1px solid color-mix(in srgb, var(--color-bg) 14%, transparent);padding-top:10px;white-space:nowrap"><span>{{ a.count }}</span><span>{{ a.ore }}</span><span style="color:var(--color-bg)">{{ a.cta }} →</span></span>
             </button>
+            <sc-if value="{{ a.saved }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.restart }}" style="align-self:flex-end;background:none;border:0;padding:8px 2px 0;cursor:pointer;font-family:var(--font-heading);font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:12px;white-space:nowrap;color:color-mix(in srgb, var(--color-bg) 70%, transparent)" style-hover="color:var(--color-bg)">Start over</button></sc-if>
+            </div>
           </sc-for>
         </div>
       </div>
@@ -162,7 +168,7 @@
         <button onClick="{{ openControls }}" class="btn btn-ghost" style="color:var(--color-accent-300);font-size:13px;white-space:nowrap;color:color-mix(in srgb, var(--color-bg) 78%, transparent);font-size:12.5px;letter-spacing:.14em;font-family:var(--font-heading);font-weight:600;text-transform:uppercase;transition:background .15s,border-color .15s,color .15s,box-shadow .15s" style-hover="color:var(--color-bg);background:color-mix(in srgb, var(--color-bg) 8%, transparent)" style-active="background:color-mix(in srgb, var(--color-bg) 14%, transparent);transform:translateY(1px)">Settings</button>
         <button onClick="{{ swSound.toggle }}" role="switch" aria-checked="{{ swSound.aria }}" style="display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;padding:0 6px;background:none;border:0;color:var(--color-bg);cursor:pointer;font-family:var(--font-heading);font-weight:600;font-size:13px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;flex:none" style-hover="background:color-mix(in srgb, var(--color-bg) 7%, transparent)"><span>Sound</span><span style="position:relative;flex:none;width:36px;height:20px;border:1px solid {{ swSound.trackBorder }};background:{{ swSound.trackBg }};transition:background .16s,border-color .16s"><span style="position:absolute;top:3px;left:{{ swSound.knobX }};width:12px;height:12px;background:{{ swSound.knobBg }};transition:left .18s cubic-bezier(.2,.8,.2,1),background .16s"></span></span></button>
       </div>
-      <div data-enter="1" style="position:absolute;left:28px;top:70px;display:flex;align-items:center;gap:18px;pointer-events:auto;flex-wrap:wrap">
+      <div data-enter="1" style="position:absolute;left:28px;top:70px;display:flex;align-items:center;gap:clamp(10px, 1.4vw, 18px);pointer-events:auto;flex-wrap:wrap">
         <span style="display:flex;align-items:center;gap:10px;padding:7px 12px;border:1px solid color-mix(in srgb, var(--color-bg) 18%, transparent);background:color-mix(in srgb, #030405 66%, transparent);backdrop-filter:blur(10px)"><span style="display:flex;width:18px;height:12px"><span style="flex:1;background:{{ war.f0 }}"></span><span style="flex:1;background:{{ war.f1 }}"></span><span style="flex:1;background:{{ war.f2 }}"></span></span><span style="font-family:var(--font-heading);font-weight:600;font-size:16px">{{ war.agency }}</span></span>
         <sc-for list="{{ war.stats }}" as="t" hint-placeholder-count="4">
           <span style="display:flex;flex-direction:column;gap:1px"><span style="font-family:var(--font-heading);font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;line-height:1">{{ t.v }}</span><span style="font-family:var(--font-heading);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:10px;color:color-mix(in srgb, var(--color-bg) 76%, transparent)">{{ t.k }}</span></span>
@@ -176,7 +182,7 @@
         <span style="font-family:var(--font-heading);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12.5px;color:color-mix(in srgb, var(--color-bg) 76%, transparent)">Operations · Sol {{ war.sol }}</span>
         <sc-for list="{{ war.ops }}" as="o" hint-placeholder-count="5">
           <button data-enter="1" onClick="{{ o.onClick }}" style="display:flex;flex-direction:column;gap:5px;text-align:left;padding:12px 14px;cursor:pointer;color:var(--color-bg);font:inherit;border:1px solid {{ o.border }};background:{{ o.bg }};backdrop-filter:blur(10px)" style-hover="border-color:var(--color-accent-400)">
-            <span style="display:flex;justify-content:space-between;gap:8px;font-family:var(--font-heading);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px"><span style="color:{{ o.kickColor }}">{{ o.kicker }}</span><span style="color:color-mix(in srgb, var(--color-bg) 76%, transparent)">Threat {{ o.threat }}</span></span>
+            <span style="display:flex;justify-content:space-between;gap:8px;font-family:var(--font-heading);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px;white-space:nowrap"><span style="color:{{ o.kickColor }}">{{ o.kicker }}</span><span style="color:color-mix(in srgb, var(--color-bg) 76%, transparent)">Threat {{ o.threat }}</span></span>
             <span style="font-family:var(--font-heading);font-weight:600;font-size:19px;line-height:1.1">{{ o.title }}</span>
             <span style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:color-mix(in srgb, var(--color-bg) 81%, transparent)"><span style="width:8px;height:8px;background:{{ o.color }};flex:none"></span>{{ o.sub }}</span>
           </button>
@@ -200,9 +206,30 @@
                 <span style="padding:7px 0;border-bottom:1px solid color-mix(in srgb, var(--color-bg) 9%, transparent);font-size:13px">{{ r.v }}</span>
               </sc-for>
             </div>
-            <div style="display:flex;gap:10px;margin-top:auto">
+            <sc-if value="{{ war.hasNote }}" hint-placeholder-val="{{ false }}">
+              <div style="position:relative;margin:8px 4px 2px;padding:20px 18px 14px;background:#e6e0d2;color:#2b2722;transform:rotate(-0.8deg);box-shadow:var(--shadow-md);display:flex;flex-direction:column;gap:8px">
+                <span style="position:absolute;top:-9px;left:calc(50% - 34px);width:68px;height:18px;background:rgba(214,206,186,.85);transform:rotate(2deg)"></span>
+                <span style="position:absolute;top:12px;right:12px;padding:3px 8px;border:2px solid var(--color-accent-700);color:var(--color-accent-700);font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;transform:rotate(7deg);opacity:.85">{{ war.note.stamp }}</span>
+                <span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#5d564c">Note from command</span>
+                <span style="font-family:'Kalam',cursive;font-size:18px;line-height:1.3;text-wrap:pretty">{{ war.note.text }}</span>
+                <span style="font-family:'Kalam',cursive;font-size:16px;align-self:flex-end;color:#3c3630">{{ war.note.sign }}</span>
+              </div>
+            </sc-if>
+            <div style="display:flex;flex-direction:column;gap:12px;margin-top:auto;position:sticky;bottom:-18px;margin-bottom:-18px;padding:12px 0 18px;z-index:2;border-top:1px solid color-mix(in srgb, var(--color-bg) 14%, transparent);background:color-mix(in srgb, var(--color-accent-900) 70%, #030405)">
+              <sc-if value="{{ warGround }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb, var(--color-bg) 76%, transparent)">Take into the mission</span>
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+                  <sc-for list="{{ rides }}" as="rd" hint-placeholder-count="2">
+                    <button onClick="{{ rd.onClick }}" style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:9px 12px;border:1px solid {{ rd.border }};background:{{ rd.bg }};color:var(--color-bg);cursor:pointer;font-family:var(--font-heading);font-weight:600;font-size:17px;transition:background .15s,border-color .15s" style-hover="border-color:var(--color-accent-300)" style-active="transform:translateY(1px)"><span>{{ rd.name }}</span><span style="font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-300)">{{ rd.cls }}</span></button>
+                  </sc-for>
+                </div>
+              </div>
+              </sc-if>
+              <div style="display:flex;gap:10px">
               <button class="btn btn-primary" onClick="{{ deployOp }}" style="flex:1;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:17px;padding:13px 14px 13px 16px;white-space:nowrap;border:none;color:#eef6ff;background-color:rgba(29,45,61,.62);background-image:linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd);background-repeat:no-repeat;background-position:0 0,0 0,100% 0,100% 0,0 100%,0 100%,100% 100%,100% 100%;background-size:14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px;backdrop-filter:blur(6px);font-family:var(--font-heading);font-weight:600;text-transform:uppercase;letter-spacing:.09em;transition:background-size .18s,background-color .15s" style-hover="background-size:26px 2px,2px 22px,26px 2px,2px 22px,26px 2px,2px 22px,26px 2px,2px 22px;background-color:rgba(44,69,93,.82)" style-active="background-color:rgba(65,97,128,.88);transform:translateY(1px)"><span>Deploy</span><span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.1em;padding:3px 7px;border:1px solid rgba(181,217,253,.55);color:#b5d9fd;flex:none">Enter</span></button>
               <button class="btn btn-secondary" onClick="{{ openHangarWar }}" style="font-size:14px;padding:13px 14px;white-space:nowrap;border:none;color:var(--color-bg);background-color:rgba(3,4,5,.55);background-image:linear-gradient(#98989b,#98989b),linear-gradient(#98989b,#98989b),linear-gradient(#98989b,#98989b),linear-gradient(#98989b,#98989b),linear-gradient(#98989b,#98989b),linear-gradient(#98989b,#98989b),linear-gradient(#98989b,#98989b),linear-gradient(#98989b,#98989b);background-repeat:no-repeat;background-position:0 0,0 0,100% 0,100% 0,0 100%,0 100%,100% 100%,100% 100%;background-size:8px 1px,1px 8px,8px 1px,1px 8px,8px 1px,1px 8px,8px 1px,1px 8px;backdrop-filter:blur(6px);font-family:var(--font-heading);font-weight:600;text-transform:uppercase;letter-spacing:.09em;transition:background-size .18s,background-color .15s,color .15s" style-hover="background-size:16px 1px,1px 14px,16px 1px,1px 14px,16px 1px,1px 14px,16px 1px,1px 14px;background-color:rgba(29,45,61,.82);color:var(--color-accent-100)" style-active="background-color:var(--color-accent-800);transform:translateY(1px)">Hangar</button>
+            </div>
             </div>
           </sc-if>
           <sc-if value="{{ war.isArmory }}">
@@ -212,6 +239,21 @@
                 <span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-family:var(--font-heading);font-weight:600;font-size:17px;white-space:nowrap">{{ a.name }}</span><span style="display:flex;gap:3px"><sc-for list="{{ a.pips }}" as="p" hint-placeholder-count="3"><span style="width:16px;height:5px;border:1px solid var(--color-accent-300);background:{{ p.bg }}"></span></sc-for></span></span>
                 <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-bg) 76%, transparent)">{{ a.desc }}</span>
                 <button class="btn btn-secondary" disabled="{{ a.disabled }}" onClick="{{ a.onClick }}" style="align-self:flex-start;white-space:nowrap;font-size:13px;padding:7px 12px;color:var(--color-bg);border-color:color-mix(in srgb, var(--color-bg) 30%, transparent);opacity:{{ a.op }};background:rgba(3,4,5,.55);border-color:color-mix(in srgb, var(--color-bg) 30%, transparent);color:var(--color-bg);backdrop-filter:blur(6px);font-family:var(--font-heading);font-weight:600;text-transform:uppercase;letter-spacing:.09em;transition:background .15s,border-color .15s,color .15s,box-shadow .15s" style-hover="background:color-mix(in srgb, var(--color-accent-900) 80%, transparent);border-color:var(--color-accent-300);color:var(--color-accent-100)" style-active="background:var(--color-accent-800);border-color:var(--color-accent-200);transform:translateY(1px)">{{ a.btn }}</button>
+              </div>
+            </sc-for>
+          </sc-if>
+          <sc-if value="{{ war.isCrew }}">
+            <span style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:var(--font-heading);font-weight:600;font-size:26px">Crew</span><span style="white-space:nowrap;font-family:var(--font-heading);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--color-accent-300)">{{ war.ore }} t ore</span></span>
+            <sc-for list="{{ war.crewRows }}" as="r" hint-placeholder-count="5">
+              <div style="display:flex;flex-direction:column;gap:5px;padding-bottom:12px;border-bottom:1px solid color-mix(in srgb, var(--color-bg) 10%, transparent)">
+                <span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-300)">{{ r.kicker }}</span>
+                <span style="font-family:var(--font-heading);font-weight:600;font-size:17px">{{ r.title }}</span>
+                <span style="font-size:12.5px;line-height:1.45;color:color-mix(in srgb, var(--color-bg) 78%, transparent);text-wrap:pretty">{{ r.desc }}</span>
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  <sc-for list="{{ r.btns }}" as="b" hint-placeholder-count="1">
+                    <button class="btn btn-secondary" disabled="{{ b.disabled }}" onClick="{{ b.onClick }}" style="white-space:nowrap;font-size:13px;padding:7px 12px;color:var(--color-bg);border-color:color-mix(in srgb, var(--color-bg) 30%, transparent);opacity:{{ b.op }};background:rgba(3,4,5,.55);border-color:color-mix(in srgb, var(--color-bg) 30%, transparent);color:var(--color-bg);backdrop-filter:blur(6px);font-family:var(--font-heading);font-weight:600;text-transform:uppercase;letter-spacing:.09em;transition:background .15s,border-color .15s,color .15s,box-shadow .15s" style-hover="background:color-mix(in srgb, var(--color-accent-900) 80%, transparent);border-color:var(--color-accent-300);color:var(--color-accent-100)" style-active="background:var(--color-accent-800);border-color:var(--color-accent-200);transform:translateY(1px)">{{ b.label }}</button>
+                  </sc-for>
+                </div>
               </div>
             </sc-for>
           </sc-if>
@@ -254,7 +296,7 @@
           </button>
         </sc-for>
       </div>
-      <div data-enter="1" class="blueprint" style="position:absolute;right:32px;top:84px;width:min(380px,44vw);max-height:calc(100% - 120px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding:20px 20px 18px;pointer-events:auto;border-color:color-mix(in srgb, var(--color-bg) 22%, transparent);background:color-mix(in srgb, #030405 55%, transparent);backdrop-filter:blur(8px)">
+      <div data-enter="1" class="blueprint" style="position:absolute;right:32px;top:84px;width:min(380px,44vw);max-height:calc(100% - 120px);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:12px;padding:20px 20px 18px;pointer-events:auto;border-color:color-mix(in srgb, var(--color-bg) 22%, transparent);background:color-mix(in srgb, #030405 55%, transparent);backdrop-filter:blur(8px)">
         
         <div style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-300)">Mission {{ sel.n }} · {{ sel.typeLabel }}</div>
         <div style="font-family:var(--font-heading);font-weight:600;font-size:36px;line-height:.95">{{ sel.title }}</div>
@@ -266,14 +308,26 @@
             <span style="padding:7px 0;border-bottom:1px solid color-mix(in srgb, var(--color-bg) 10%, transparent);font-size:13px">{{ r.v }}</span>
           </sc-for>
         </div>
-        <div style="display:flex;gap:10px;margin-top:4px">
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:4px;position:sticky;bottom:-18px;margin-bottom:-18px;padding:12px 0 18px;z-index:2;border-top:1px solid color-mix(in srgb, var(--color-bg) 14%, transparent);background:color-mix(in srgb, var(--color-accent-900) 70%, #030405)">
+              <sc-if value="{{ selGround }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb, var(--color-bg) 76%, transparent)">Take into the mission</span>
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+                  <sc-for list="{{ rides }}" as="rd" hint-placeholder-count="2">
+                    <button onClick="{{ rd.onClick }}" style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:9px 12px;border:1px solid {{ rd.border }};background:{{ rd.bg }};color:var(--color-bg);cursor:pointer;font-family:var(--font-heading);font-weight:600;font-size:17px;transition:background .15s,border-color .15s" style-hover="border-color:var(--color-accent-300)" style-active="transform:translateY(1px)"><span>{{ rd.name }}</span><span style="font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-300)">{{ rd.cls }}</span></button>
+                  </sc-for>
+                </div>
+              </div>
+              </sc-if>
+              <div style="display:flex;gap:10px">
           <button class="btn btn-primary blueprint" onClick="{{ deploySel }}" style="flex:1;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:17px;padding:13px 14px 13px 16px;white-space:nowrap;border:none;color:#eef6ff;background-color:rgba(29,45,61,.62);background-image:linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd);background-repeat:no-repeat;background-position:0 0,0 0,100% 0,100% 0,0 100%,0 100%,100% 100%,100% 100%;background-size:14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px;backdrop-filter:blur(6px);font-family:var(--font-heading);font-weight:600;text-transform:uppercase;letter-spacing:.09em;transition:background-size .18s,background-color .15s" style-hover="background-size:26px 2px,2px 22px,26px 2px,2px 22px,26px 2px,2px 22px,26px 2px,2px 22px;background-color:rgba(44,69,93,.82)" style-active="background-color:rgba(65,97,128,.88);transform:translateY(1px)">
             
             <span>Deploy</span>
             <span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.1em;padding:3px 7px;border:1px solid rgba(181,217,253,.55);color:#b5d9fd;flex:none">Enter</span>
           </button>
-          <button class="btn btn-secondary" onClick="{{ openHangarSelect }}" style="font-size:15px;padding:13px 14px;white-space:nowrap;color:var(--color-bg);border-color:color-mix(in srgb, var(--color-bg) 28%, transparent);background:rgba(3,4,5,.55);border-color:color-mix(in srgb, var(--color-bg) 30%, transparent);color:var(--color-bg);backdrop-filter:blur(6px);font-family:var(--font-heading);font-weight:600;text-transform:uppercase;letter-spacing:.09em;transition:background .15s,border-color .15s,color .15s,box-shadow .15s" style-hover="background:color-mix(in srgb, var(--color-accent-900) 80%, transparent);border-color:var(--color-accent-300);color:var(--color-accent-100)" style-active="background:var(--color-accent-800);border-color:var(--color-accent-200);transform:translateY(1px)">Change HAWC</button>
+          <button class="btn btn-secondary" onClick="{{ openHangarSelect }}" style="font-size:15px;padding:13px 14px;white-space:nowrap;color:var(--color-bg);border-color:color-mix(in srgb, var(--color-bg) 28%, transparent);background:rgba(3,4,5,.55);border-color:color-mix(in srgb, var(--color-bg) 30%, transparent);color:var(--color-bg);backdrop-filter:blur(6px);font-family:var(--font-heading);font-weight:600;text-transform:uppercase;letter-spacing:.09em;transition:background .15s,border-color .15s,color .15s,box-shadow .15s" style-hover="background:color-mix(in srgb, var(--color-accent-900) 80%, transparent);border-color:var(--color-accent-300);color:var(--color-accent-100)" style-active="background:var(--color-accent-800);border-color:var(--color-accent-200);transform:translateY(1px)">Hangar</button>
         </div>
+            </div>
       </div>
       <div style="position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:12.5px;color:color-mix(in srgb, var(--color-bg) 72%, transparent);white-space:nowrap">Drag to turn Mars. Click a site to read its briefing.</div>
     </div>
@@ -294,7 +348,7 @@
           <button class="btn btn-primary blueprint" onClick="{{ deploySel }}" style="font-size:13px;padding:8px 14px;white-space:nowrap;flex:none;background:var(--color-accent-300);border-color:var(--color-accent-300);color:#030405;font-family:var(--font-heading);font-weight:600;text-transform:uppercase;letter-spacing:.09em;transition:background .15s,border-color .15s,color .15s,box-shadow .15s" style-hover="background:var(--color-accent-200);border-color:var(--color-accent-100);box-shadow:0 0 0 1px var(--color-accent-200), 0 0 28px color-mix(in srgb, var(--color-accent-400) 45%, transparent)" style-active="background:var(--color-accent-400);border-color:var(--color-accent-400);box-shadow:none;transform:translateY(1px)">Deploy to {{ sel.site }}</button>
         </sc-if>
       </div>
-      <div data-enter="1" class="card blueprint" style="position:absolute;left:32px;top:84px;width:min(360px,42vw);max-height:calc(100% - 116px);overflow:auto;gap:12px;padding:18px 20px;pointer-events:auto;background:color-mix(in srgb, var(--color-bg) 80%, transparent)">
+      <div data-enter="1" class="card blueprint" style="--color-bg:#141517;--color-surface:#1b1c1f;--color-text:#e9e9ea;--color-divider:color-mix(in srgb, #e9e9ea 18%, transparent);color:var(--color-text);position:absolute;left:32px;top:84px;width:min(360px,42vw);max-height:calc(100% - 116px);overflow:auto;gap:12px;padding:18px 20px;pointer-events:auto;background:color-mix(in srgb, var(--color-bg) 80%, transparent)">
         <div class="seg" style="flex:none">
           <sc-for list="{{ hangarTabs }}" as="t" hint-placeholder-count="2">
             <label class="seg-opt" style="white-space:nowrap"><input type="radio" name="htab" checked="{{ t.checked }}" onChange="{{ t.onClick }}">{{ t.label }}</label>
@@ -337,7 +391,7 @@
         </sc-if>
         <div class="card-meta" style="flex:none">{{ hu.credit }}</div>
       </div>
-      <div style="position:absolute;left:calc(min(360px,42vw) + 56px);right:32px;bottom:24px;display:flex;flex-direction:column;align-items:flex-end;gap:10px">
+      <div style="--color-bg:#141517;--color-surface:#1b1c1f;--color-text:#e9e9ea;--color-divider:color-mix(in srgb, #e9e9ea 18%, transparent);color:var(--color-text);position:absolute;left:calc(min(360px,42vw) + 56px);right:32px;bottom:24px;display:flex;flex-direction:column;align-items:flex-end;gap:10px">
         <sc-if value="{{ hasClips }}">
           <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;pointer-events:auto">
             <sc-for list="{{ anims }}" as="a" hint-placeholder-count="9">
@@ -383,7 +437,8 @@
         </svg>
       </sc-if>
 
-      <div data-enter="1" style="position:absolute;left:24px;top:24px;width:min(300px,34vw);display:flex;flex-direction:column;gap:12px">
+      <div data-hud="1" style="position:absolute;inset:0;opacity:{{ hudOp }};transition:opacity .5s ease">
+      <div data-enter="1" style="position:absolute;left:24px;top:24px;width:min(300px,34vw);display:flex;flex-direction:column;gap:12px;zoom:{{ hudZoom }}">
       <div class="blueprint" style="padding:12px 14px;display:flex;flex-direction:column;gap:7px;background:color-mix(in srgb, var(--color-accent-900) 64%, transparent);border-color:color-mix(in srgb, var(--color-accent-300) 28%, transparent);backdrop-filter:blur(8px)">
         
         <div style="display:flex;justify-content:space-between;gap:8px;font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent-300);white-space:nowrap"><span>Mission {{ sel.n }} · {{ sel.typeLabel }}</span><span style="display:flex;gap:10px;font-variant-numeric:tabular-nums;color:var(--color-bg)">{{ scoreEl }}<span>{{ hud.time }}</span></span></div>
@@ -397,9 +452,21 @@
           </sc-for>
         </div>
       </div>
+      <div style="display:flex;flex-direction:column;align-items:stretch;gap:4px">
+        <sc-for list="{{ hud.msgList }}" as="g" hint-placeholder-count="0">
+          <div style="display:flex;gap:10px;align-items:center;width:100%;box-sizing:border-box;padding:6px 12px 6px 6px;background:color-mix(in srgb, var(--color-accent-900) 62%, transparent);backdrop-filter:blur(4px)">
+            <sc-if value="{{ g.hasWho }}" hint-placeholder-val="{{ false }}"><span style="width:32px;height:32px;flex:none;display:grid;place-items:center;border:1px solid color-mix(in srgb, var(--color-accent-300) 70%, transparent);background:color-mix(in srgb, var(--color-accent-700) 55%, transparent);font-family:var(--font-heading);font-weight:600;font-size:13px;letter-spacing:.06em;color:var(--color-accent-100)">{{ g.init }}</span></sc-if>
+            <span style="display:flex;flex-direction:column;gap:1px;min-width:0;flex:1">
+              <sc-if value="{{ g.hasWho }}" hint-placeholder-val="{{ false }}"><span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent-300);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ g.name }} · {{ g.role }}</span></sc-if>
+              <span style="font-size:13px;line-height:1.35;text-wrap:pretty">{{ g.text }}</span>
+            </span>
+          </div>
+        </sc-for>
+      </div>
       </div>
 
-      <div style="position:absolute;left:50%;top:20px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px">
+
+      <div style="position:absolute;left:50%;top:20px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;zoom:{{ hudZoom }}">
         <canvas ref="{{ compassRef }}" style="width:min(380px,40vw);height:26px;display:block"></canvas>
         <div style="font-family:var(--font-heading);font-weight:600;font-size:15px;letter-spacing:.08em;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.5)">{{ hud.heading }}° <span style="opacity:.75;font-size:12px;letter-spacing:.1em">· {{ hud.clock }} LMST</span></div>
         <sc-if value="{{ hud.hasNvLabel }}">
@@ -411,9 +478,12 @@
             <div style="height:5px;background:color-mix(in srgb, var(--color-accent-900) 60%, transparent)"><div style="height:100%;width:{{ hud.relayW }};background:var(--color-accent-300);transition:width .15s linear"></div></div>
           </div>
         </sc-if>
+        <sc-if value="{{ lockFailNote }}">
+        <div style="margin-top:8px;box-sizing:border-box;width:min(420px,calc(100vw - 640px));min-width:240px;text-align:center;text-wrap:balance;font-size:12.5px;padding:5px 10px;background:color-mix(in srgb, var(--color-accent-900) 70%, transparent)">Mouse capture is blocked here. Move the cursor left or right of centre to turn, up or down to aim.</div>
+      </sc-if>
       </div>
 
-      <div data-enter="1" class="blueprint" style="position:absolute;right:24px;top:24px;padding:8px;display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb, var(--color-accent-900) 64%, transparent);border-color:color-mix(in srgb, var(--color-accent-300) 28%, transparent);backdrop-filter:blur(8px)">
+      <div data-enter="1" class="blueprint" style="position:absolute;right:24px;top:24px;zoom:{{ hudZoom }};padding:8px;display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb, var(--color-accent-900) 64%, transparent);border-color:color-mix(in srgb, var(--color-accent-300) 28%, transparent);backdrop-filter:blur(8px)">
         
         <canvas ref="{{ radarRef }}" style="width:168px;height:168px;display:block"></canvas>
         <div style="display:flex;justify-content:space-between;font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;gap:8px;color:color-mix(in srgb, var(--color-bg) 81%, transparent)"><span>Radar</span><span>260 m</span></div>
@@ -430,10 +500,11 @@
         <sc-if value="{{ hud.hasLock }}">
           <div style="position:absolute;left:0;top:38px;transform:translateX(-50%);white-space:nowrap;font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;background:{{ hud.lockBg }};color:var(--color-bg)">{{ hud.lock }} · {{ hud.lockName }}</div>
         </sc-if>
+        <sc-if value="{{ hud.hasAimPart }}"><div style="position:absolute;left:0;top:60px;transform:translateX(-50%);white-space:nowrap;padding:2px 8px;background:color-mix(in srgb, #030405 55%, transparent);font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#f2f2f3">{{ hud.aimPart }}</div></sc-if>
         <div style="position:absolute;left:40px;top:-8px;font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.06em;font-variant-numeric:tabular-nums;opacity:.8;text-shadow:0 1px 2px rgba(0,0,0,.6);white-space:nowrap">{{ hud.aimTxt }}</div>
       </div>
 
-      <div data-enter="1" class="blueprint" style="position:absolute;left:24px;bottom:24px;width:min(330px,36vw);min-width:270px;padding:14px 16px 14px;display:flex;flex-direction:column;gap:11px;background:color-mix(in srgb, var(--color-accent-900) 82%, transparent);border-color:color-mix(in srgb, var(--color-accent-300) 28%, transparent);backdrop-filter:blur(8px)">
+      <div data-enter="1" class="blueprint" style="position:absolute;left:24px;bottom:24px;zoom:{{ hudZoom }};width:min(330px,36vw);min-width:270px;padding:14px 16px 14px;display:flex;flex-direction:column;gap:11px;background:color-mix(in srgb, var(--color-accent-900) 82%, transparent);border-color:color-mix(in srgb, var(--color-accent-300) 28%, transparent);backdrop-filter:blur(8px)">
         
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
           <div style="display:flex;flex-direction:column">
@@ -465,7 +536,7 @@
               <div style="height:6px;background:color-mix(in srgb, var(--color-bg) 14%, transparent)"><div style="height:100%;width:{{ hud.heatW }};background:{{ hud.heatFill }};transition:width .15s linear"></div></div>
             </div>
             <div style="display:flex;flex-direction:column;gap:4px">
-              <div style="display:flex;justify-content:space-between;font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;gap:8px;color:color-mix(in srgb, var(--color-bg) 81%, transparent)"><span>Jump jets</span><span style="font-variant-numeric:tabular-nums">{{ hud.fuelPct }}</span></div>
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;gap:8px;color:color-mix(in srgb, var(--color-bg) 81%, transparent)"><span>{{ hud.jetLabel }}</span><span style="font-variant-numeric:tabular-nums">{{ hud.fuelPct }}</span></div>
               <div style="height:6px;background:color-mix(in srgb, var(--color-bg) 14%, transparent)"><div style="height:100%;width:{{ hud.fuelW }};background:var(--color-accent-300);transition:width .15s linear"></div></div>
             </div>
           </div>
@@ -496,20 +567,22 @@
       </div>
 
       <div style="position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:min(420px,calc(100vw - 640px));min-width:240px">
-        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:100%">
-          <sc-for list="{{ hud.msgList }}" as="g" hint-placeholder-count="0">
-            <div style="font-size:13px;line-height:1.35;padding:4px 10px;text-align:center;background:color-mix(in srgb, var(--color-accent-900) 58%, transparent);text-wrap:balance">{{ g.text }}</div>
-          </sc-for>
-        </div>
         <sc-if value="{{ hud.hasPrompt }}">
-          <div style="display:flex;align-items:center;gap:10px;padding:7px 12px 7px 8px;background:color-mix(in srgb, var(--color-accent-900) 70%, transparent);backdrop-filter:blur(8px)">
-            <span style="display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border:1.5px solid var(--color-bg);font-family:var(--font-heading);font-weight:600;font-size:13px">{{ hud.promptKey }}</span>
-            <span style="font-size:14px;white-space:nowrap">{{ hud.promptText }}</span>
+          <div style="display:flex;align-items:center;gap:12px;padding:8px 16px 8px 8px;background:color-mix(in srgb, var(--color-accent-900) 82%, transparent);border:1px solid color-mix(in srgb, var(--color-accent-300) 55%, transparent);backdrop-filter:blur(8px)">
+            <span style="display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 8px;background:var(--color-bg);color:var(--color-accent-900);font-family:var(--font-heading);font-weight:600;font-size:17px">{{ hud.promptKey }}</span>
+            <span style="font-family:var(--font-heading);font-weight:600;font-size:18px;letter-spacing:.02em;white-space:nowrap">{{ hud.promptText }}</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{ hud.hasHints }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;padding:5px 10px;background:rgba(3,4,5,.5)">
+            <sc-for list="{{ hud.hints }}" as="k" hint-placeholder-count="5">
+              <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap;opacity:{{ k.op }}"><span style="padding:0 5px;border:1px solid color-mix(in srgb, var(--color-bg) 55%, transparent);font-family:var(--font-heading);font-weight:600;font-size:12px;line-height:17px">{{ k.key }}</span>{{ k.text }}</span>
+            </sc-for>
           </div>
         </sc-if>
       </div>
 
-      <div data-enter="1" class="blueprint" style="position:absolute;right:24px;bottom:24px;width:min(280px,30vw);min-width:220px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:color-mix(in srgb, var(--color-accent-900) 64%, transparent);border-color:color-mix(in srgb, var(--color-accent-300) 28%, transparent);backdrop-filter:blur(8px)">
+      <div data-enter="1" class="blueprint" style="position:absolute;right:24px;bottom:24px;zoom:{{ hudZoom }};width:min(280px,30vw);min-width:220px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:color-mix(in srgb, var(--color-accent-900) 64%, transparent);border-color:color-mix(in srgb, var(--color-accent-300) 28%, transparent);backdrop-filter:blur(8px)">
         
         <sc-for list="{{ hud.weapons }}" as="w" hint-placeholder-count="2">
           <div style="display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:4px 10px;align-items:center">
@@ -521,20 +594,19 @@
         </sc-for>
       </div>
 
+      </div>
       </sc-if>
       <div ref="{{ fadeRef }}" style="position:absolute;inset:0;background:#030405;opacity:1"></div>
 
       <sc-if value="{{ showClickOverlay }}">
-        <div style="position:absolute;inset:0;display:grid;place-items:center">
-          <div class="blueprint" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 26px;background:color-mix(in srgb, var(--color-accent-900) 78%, transparent);border-color:color-mix(in srgb, var(--color-accent-300) 35%, transparent);backdrop-filter:blur(8px)">
+        <div style="position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:14vh">
+          <div class="blueprint" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 26px;max-width:min(460px,90vw);text-align:center;background:color-mix(in srgb, var(--color-accent-900) 78%, transparent);border-color:color-mix(in srgb, var(--color-accent-300) 35%, transparent);backdrop-filter:blur(8px)">
             
+            <sc-if value="{{ isGroundHud }}"><div style="white-space:nowrap;font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-300)">Mission {{ sel.n }} · {{ hud.objective.title }}</div></sc-if>
             <div style="font-family:var(--font-heading);font-weight:600;font-size:26px">Click to take the controls</div>
             <div style="font-size:13px;color:color-mix(in srgb, var(--color-bg) 75%, transparent)">{{ clickHint }}</div>
           </div>
         </div>
-      </sc-if>
-      <sc-if value="{{ lockFailNote }}">
-        <div style="position:absolute;left:50%;top:76px;transform:translateX(-50%);font-size:12.5px;padding:5px 10px;background:color-mix(in srgb, var(--color-accent-900) 70%, transparent)">Mouse capture is blocked in this frame. Move the mouse over the view to aim, or open the file in its own tab.</div>
       </sc-if>
     </div>
   </sc-if>
@@ -595,29 +667,54 @@
 
   <sc-if value="{{ showArm }}">
     <div style="position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,4,5,.62);backdrop-filter:blur(6px)">
-      <div data-enter="1" class="blueprint" style="width:min(600px,92vw);max-height:calc(100vh - 32px);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:2px;padding:clamp(16px,3vh,26px) 24px clamp(14px,2.6vh,22px);border-color:color-mix(in srgb, var(--color-bg) 25%, transparent);background:color-mix(in srgb, var(--color-accent-900) 80%, transparent)">
+      <div data-enter="1" class="blueprint" style="width:min(640px,92vw);max-height:calc(100vh - 32px);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:2px;padding:clamp(16px,3vh,26px) 24px clamp(14px,2.6vh,22px);border-color:color-mix(in srgb, var(--color-bg) 25%, transparent);background:color-mix(in srgb, var(--color-accent-900) 80%, transparent)">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:10px">
           <div style="display:flex;flex-direction:column;gap:6px">
             <span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;line-height:1.3;color:var(--color-accent-300)">Fuel and arm · {{ arm.site }}</span>
-            <span style="font-family:var(--font-heading);font-weight:600;font-size:clamp(28px,5vh,40px);line-height:.95">Load the Striker</span>
+            <span style="font-family:var(--font-heading);font-weight:600;font-size:clamp(28px,5vh,40px);line-height:.95">Load the {{ arm.vname }}</span>
+            <span style="font-size:13px;color:color-mix(in srgb, var(--color-bg) 72%, transparent)">{{ arm.threat }}</span>
           </div>
           <button class="btn btn-ghost" onClick="{{ closeArm }}" style="font-size:12.5px;letter-spacing:.14em;color:color-mix(in srgb, var(--color-bg) 78%, transparent);font-family:var(--font-heading);font-weight:600;text-transform:uppercase;transition:background .15s,color .15s" style-hover="color:var(--color-bg);background:color-mix(in srgb, var(--color-bg) 8%, transparent)" style-active="transform:translateY(1px)">Cancel</button>
         </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:14px">
+          <sc-for list="{{ arm.vehicles }}" as="vh" hint-placeholder-count="2">
+            <button onClick="{{ vh.onClick }}" aria-pressed="{{ vh.on }}" style="display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:left;padding:12px 14px 13px;border:1px solid {{ vh.border }};background:{{ vh.bg }};color:var(--color-bg);cursor:pointer;font-family:var(--font-body);opacity:{{ vh.op }};transition:background .15s,border-color .15s,opacity .15s" style-hover="border-color:var(--color-accent-300);opacity:1" style-active="transform:translateY(1px)">
+              <span style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+                <span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;line-height:1.3;color:var(--color-accent-300)">{{ vh.cls }}</span>
+                <span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;line-height:1.3;font-size:11.5px;padding:2px 7px;border:1px solid {{ vh.tagBorder }};color:{{ vh.tagColor }}">{{ vh.tag }}</span>
+              </span>
+              <span style="display:flex;flex-direction:column;gap:3px">
+                <span style="font-family:var(--font-heading);font-weight:600;font-size:26px;line-height:1">{{ vh.name }}</span>
+                <span style="font-size:13px;line-height:1.35;color:color-mix(in srgb, var(--color-bg) 74%, transparent);text-wrap:pretty">{{ vh.note }}</span>
+              </span>
+              <span style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center">
+                <sc-for list="{{ vh.stats }}" as="st" hint-placeholder-count="3">
+                  <span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;line-height:1.3;font-size:11.5px;color:color-mix(in srgb, var(--color-bg) 74%, transparent)">{{ st.k }}</span>
+                  <span style="height:4px;background:color-mix(in srgb, var(--color-bg) 14%, transparent)"><span style="display:block;height:100%;width:{{ st.w }};background:var(--color-accent-300);transition:width .25s"></span></span>
+                  <span style="font-family:var(--font-heading);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right">{{ st.v }}</span>
+                </sc-for>
+              </span>
+            </button>
+          </sc-for>
+        </div>
         <sc-for list="{{ arm.rows }}" as="r" hint-placeholder-count="3">
-          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(5px,1.2vh,10px) 18px;align-items:center;padding:clamp(8px,1.8vh,14px) 0 clamp(7px,1.5vh,12px);border-top:1px solid color-mix(in srgb, var(--color-bg) 14%, transparent)">
-            <div style="display:flex;flex-direction:column;gap:3px;min-width:0">
+          <div style="display:flex;flex-direction:column;gap:clamp(6px,1.2vh,9px);padding:clamp(9px,1.8vh,14px) 0 clamp(8px,1.6vh,13px);border-top:1px solid color-mix(in srgb, var(--color-bg) 14%, transparent)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
               <span style="font-family:var(--font-heading);font-weight:600;font-size:21px;line-height:1.1">{{ r.label }}</span>
-              <span style="font-size:13px;line-height:1.35;color:color-mix(in srgb, var(--color-bg) 72%, transparent);text-wrap:pretty">{{ r.note }} <span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent-300);white-space:nowrap">{{ r.cost }}</span></span>
+              <div style="display:flex;align-items:center">
+                <button onClick="{{ r.dec }}" disabled="{{ r.atMin }}" aria-label="Less" class="btn btn-secondary" style="width:38px;height:38px;padding:0;font-size:22px;line-height:1;background:rgba(3,4,5,.55);border-color:color-mix(in srgb, var(--color-bg) 30%, transparent);color:var(--color-bg);transition:background .15s,border-color .15s" style-hover="background:color-mix(in srgb, var(--color-accent-900) 80%, transparent);border-color:var(--color-accent-300)" style-active="transform:translateY(1px)">−</button>
+                <span style="min-width:76px;text-align:center;font-family:var(--font-heading);font-weight:600;font-size:28px;line-height:1;font-variant-numeric:tabular-nums">{{ r.value }}</span>
+                <button onClick="{{ r.inc }}" disabled="{{ r.atMax }}" aria-label="More" class="btn btn-secondary" style="width:38px;height:38px;padding:0;font-size:22px;line-height:1;background:rgba(3,4,5,.55);border-color:color-mix(in srgb, var(--color-bg) 30%, transparent);color:var(--color-bg);transition:background .15s,border-color .15s" style-hover="background:color-mix(in srgb, var(--color-accent-900) 80%, transparent);border-color:var(--color-accent-300)" style-active="transform:translateY(1px)">+</button>
+              </div>
             </div>
-            <div style="display:flex;align-items:center">
-              <button class="btn btn-secondary" onClick="{{ r.dec }}" disabled="{{ r.atMin }}" style="width:40px;height:40px;padding:0;font-size:22px;line-height:1;background:rgba(3,4,5,.55);border-color:color-mix(in srgb, var(--color-bg) 30%, transparent);color:var(--color-bg);transition:background .15s,border-color .15s" style-hover="background:color-mix(in srgb, var(--color-accent-900) 80%, transparent);border-color:var(--color-accent-300)" style-active="transform:translateY(1px)">−</button>
-              <span style="min-width:84px;text-align:center;font-family:var(--font-heading);font-weight:600;font-size:28px;font-variant-numeric:tabular-nums">{{ r.value }}</span>
-              <button class="btn btn-secondary" onClick="{{ r.inc }}" disabled="{{ r.atMax }}" style="width:40px;height:40px;padding:0;font-size:22px;line-height:1;background:rgba(3,4,5,.55);border-color:color-mix(in srgb, var(--color-bg) 30%, transparent);color:var(--color-bg);transition:background .15s,border-color .15s" style-hover="background:color-mix(in srgb, var(--color-accent-900) 80%, transparent);border-color:var(--color-accent-300)" style-active="transform:translateY(1px)">+</button>
-            </div>
-            <div style="grid-column:1 / -1;display:flex;gap:3px">
+            <div style="display:flex;gap:3px">
               <sc-for list="{{ r.pips }}" as="p" hint-placeholder-count="8">
-                <span style="flex:1;height:6px;background:{{ p.bg }};transition:background .2s"></span>
+                <button onClick="{{ p.onClick }}" aria-label="{{ p.label }}" style="flex:1;height:18px;padding:6px 0;border:0;background:{{ p.bg }};background-clip:content-box;cursor:pointer;transition:background-color .2s" style-hover="padding:4px 0"></button>
               </sc-for>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap">
+              <span style="font-size:13px;line-height:1.35;color:color-mix(in srgb, var(--color-bg) 74%, transparent);text-wrap:pretty">{{ r.note }}</span>
+              <span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;line-height:1.3;color:{{ r.costColor }}">{{ r.cost }}</span>
             </div>
           </div>
         </sc-for>
@@ -625,7 +722,8 @@
           <div style="display:flex;flex-direction:column;gap:2px">
             <span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;line-height:1.3;color:color-mix(in srgb, var(--color-bg) 76%, transparent)">Loadout cost</span>
             <span style="font-family:var(--font-heading);font-weight:600;font-size:28px;font-variant-numeric:tabular-nums;line-height:1.05;color:{{ arm.costColor }}">{{ arm.costTxt }}</span>
-            <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-bg) 78%, transparent)">{{ arm.oreTxt }}</span>
+            <sc-if value="{{ arm.hasOre }}" hint-placeholder-val="{{ true }}"><span style="display:block;width:min(220px,44vw);height:4px;margin:4px 0 3px;background:color-mix(in srgb, var(--color-bg) 14%, transparent)"><span style="display:block;height:100%;width:{{ arm.spendW }};background:{{ arm.costColor }};transition:width .25s"></span></span></sc-if>
+            <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-bg) 78%, transparent);max-width:300px;text-wrap:pretty">{{ arm.oreTxt }}</span>
           </div>
           <button class="btn btn-primary" onClick="{{ arm.launch }}" disabled="{{ arm.cantLaunch }}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:17px;padding:14px 16px 14px 18px;white-space:nowrap;border:none;color:#eef6ff;background-color:rgba(29,45,61,.62);background-image:linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd),linear-gradient(#b5d9fd,#b5d9fd);background-repeat:no-repeat;background-position:0 0,0 0,100% 0,100% 0,0 100%,0 100%,100% 100%,100% 100%;background-size:14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px;backdrop-filter:blur(6px);font-family:var(--font-heading);font-weight:600;text-transform:uppercase;letter-spacing:.09em;transition:background-size .18s,background-color .15s" style-hover="background-size:26px 2px,2px 22px,26px 2px,2px 22px,26px 2px,2px 22px,26px 2px,2px 22px;background-color:rgba(44,69,93,.82)" style-active="background-color:rgba(65,97,128,.88);transform:translateY(1px)">{{ arm.launchLabel }}<span style="font-family:var(--font-heading);font-weight:600;font-size:12px;letter-spacing:.1em;padding:3px 7px;border:1px solid rgba(181,217,253,.55);color:#b5d9fd;flex:none">Enter</span></button>
         </div>
@@ -690,16 +788,16 @@
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;difficulty&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Recruit&quot;,&quot;Veteran&quot;,&quot;Ace&quot;],&quot;default&quot;:&quot;Veteran&quot;,&quot;tsType&quot;:&quot;'Recruit' | 'Veteran' | 'Ace'&quot;,&quot;section&quot;:&quot;Gameplay&quot;},&quot;mouseSensitivity&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;min&quot;:0.4,&quot;max&quot;:2.5,&quot;step&quot;:0.1,&quot;default&quot;:1,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Gameplay&quot;},&quot;invertY&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Gameplay&quot;},&quot;graphics&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;High&quot;,&quot;Fast&quot;],&quot;default&quot;:&quot;High&quot;,&quot;tsType&quot;:&quot;'High' | 'Fast'&quot;,&quot;section&quot;:&quot;Gameplay&quot;},&quot;dayLength&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;18 min&quot;,&quot;36 min&quot;,&quot;72 min&quot;,&quot;Frozen&quot;],&quot;default&quot;:&quot;36 min&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;World&quot;}}">
-const LIVERIES = [['factory', 'Factory blue'], ['union', 'Union tan'], ['ash', 'Ash']];
+const LIVERIES = [['field', 'Field grey'], ['factory', 'Factory blue'], ['union', 'Union tan'], ['ash', 'Ash']];
 const ANIMS = [['Idle', 'a4IdlePose'], ['Walk', 'a5WalkCycle'], ['Run', 'a7RunCycle'], ['Jump jets', 'a8JumpJetFlying'], ['Overheat', 'a2ShutdownOverheat'], ['Start-up', 'a3StartupSequence'], ['Kick', 'c1KickRight'], ['Stomp', 'c1StompVehicle'], ['Destroyed', 'b2DeathFallDown1']];
 const TERRAIN = { orbit: 'Low Mars orbit, 400 km up', canyon: 'HiRISE DTM, canyon floor', craters: 'HiRISE DTM, cratered plain', plains: 'HiRISE DTM, delta plain', rugged: 'HiRISE DTM, broken highland' };
-const CONTROLS = [['Night vision', 'N'], ['Walk / strafe', 'W A S D'], ['Run', 'Shift'], ['Jump jets (HAWC) / jetpack (hold, on foot)', 'Space'], ['Aim / turn', 'Mouse'], ['Autocannon / rifle', 'Left mouse'], ['Missiles (lock first)', 'Right mouse'], ['Orbital strike on aim point', '1'], ['Supply drop', '2'], ['Leave or board a HAWC', 'E'], ['GASHR, eject a pilot', 'Q'], ['Chase / cockpit / cinematic', 'V'], ['Turn without mouse', '← →'], ['Pause', 'Esc'], ['Sound', 'M']];
+const CONTROLS = [['Night vision', 'N'], ['Walk / strafe', 'W A S D'], ['Run', 'Shift'], ['Jump jets (HAWC) / jetpack (hold, on foot)', 'Space'], ['Aim / turn', 'Mouse'], ['Autocannon / rifle', 'Left mouse'], ['Missiles (lock first)', 'Right mouse'], ['Orbital strike on aim point', '1'], ['Supply drop', '2'], ['Leave or board a HAWC', 'E'], ['GASHR, eject a pilot', 'Q'], ['Chase / cockpit / cinematic', 'V'], ['Turn without mouse', '← →'], ['Pause', 'Esc'], ['Sound', 'M'], ['Special weapon (hold for laser and coil)', 'R'], ['Next special: laser, arc, coil, tether', 'X'], ['Dust screen and flares', 'C'], ['Missiles direct / top attack', 'T'], ['Grab or throw a crate (HAWC)', 'G'], ['Breaching charge (on foot)', 'G'], ['Wingman orders', 'Z'], ['Cell crawler / repair crawler', '3 / 4'], ['Rifle single / burst', 'B'], ['Laser designator (hold, on foot)', 'Right mouse'], ['Cut a hatch, take a prisoner', 'Hold E / E']];
 const pct = (x) => Math.round(Math.max(0, Math.min(1, x || 0)) * 100) + '%';
 const fmtLat = (v) => `${Math.abs(v).toFixed(1)}° ${v < 0 ? 'S' : 'N'}`;
 const fmtLon = (v) => `${Math.abs(v).toFixed(1)}° ${v < 0 ? 'W' : 'E'}`;
 const HATCH = 'repeating-linear-gradient(135deg, var(--color-bg) 0 3px, transparent 3px 6px)';
 const POWER = '#8fe3a8', GOLD = '#ffd58a', CELL_S = 140, MSL_AMMO = [24, 30, 40], MSL_SALVO = [4, 6, 8], DEF_LO = { cells: 4, rounds: 800, missiles: null };
-const BLANK_HUD = { mode: 'hawc', view: 'tp', unit: 'Striker', unitCls: 'Union sentry HAWC', armor: 1, armorTxt: '', heat: 0, fuel: 1, speed: 0, heading: '000', ammo: 24, mslReady: 1, lock: '', lockName: '', gashr: 5, prompt: null, objective: { title: '', line: '', steps: [] }, relay: null, msgs: [], time: '0:00', aimDist: 0, shut: false };
+const BLANK_HUD = { clock: '--:--', mode: 'hawc', view: 'tp', unit: 'Striker', unitCls: 'Union sentry HAWC', armor: 1, armorTxt: '', heat: 0, fuel: 1, speed: 0, heading: '000', ammo: 24, mslReady: 1, lock: '', lockName: '', gashr: 5, prompt: null, objective: { title: '', line: '', steps: [] }, relay: null, msgs: [], time: '0:00', aimDist: 0, shut: false };
 const AG_ORDER = ['nasa', 'cnsa', 'ros', 'esa', 'isro', 'jaxa', 'uae'];
 const MKN = (n) => 'Mk ' + ['I', 'II', 'III'][(n || 1) - 1];
 const FOUNDER = ['Docking fee at the Ares Ring goes up 4% this sol. Orbit is not free.', 'Seven flags on one planet is six too many. Starfall will buy ore from whoever is left.', 'Ares Ring uptime 99.2%. Your landers are the other 0.8%.', 'If you lost a station today, you were not holding it hard enough.', 'Darken says the HAWCs belong to them. Spare parts ship from my factory.', 'Founder City has potatoes, oxygen and a launch tower. Everyone else has opinions.', 'Reminder: the Phobos Accord was a suggestion.'];
@@ -707,10 +805,39 @@ const DARKEN = ['Every landing site was a contract we fulfilled. We are collecti
 const VIEWS = { tp: 'Chase', fp: 'Cockpit', cine: 'Cinematic' };
 
 class Component extends DCLogic {
-  state = { arming: null, loadout: { ...DEF_LO }, pickN: 0, pickKind: '', screen: 'boot', prog: 0, progLabel: 'Starting', missions: [], units: null, credits: [], selected: 'l1', completed: [], hangarTab: 'hawc', hangarUnit: 'striker', livery: 'factory', anim: 'a4IdlePose', hangarFrom: 'menu', hasClips: true, hud: null, paused: false, result: null, locked: false, lockFail: false, muted: false, overlay: null, view: 'tp', error: null, campV: 0, warTab: 'brief', selOp: null, introI: 0, news: null, mode: 'training', voice: true };
+  state = { livery: 'field', arming: null, loadout: { ...DEF_LO }, pickN: 0, pickKind: '', screen: 'boot', prog: 0, progLabel: 'Starting', missions: [], units: null, credits: [], selected: 'l1', completed: [], hangarTab: 'hawc', hangarUnit: 'striker', anim: 'a4IdlePose', hangarFrom: 'menu', hasClips: true, hud: null, paused: false, result: null, locked: false, lockFail: false, muted: false, overlay: null, view: 'tp', error: null, campV: 0, warTab: 'brief', selOp: null, introI: 0, news: null, mode: 'training', voice: true };
+  crewRows(c) {
+    const C = this.C, cr = C.ensureCrew(c).crew, W = cr.wing, held = C.held(c), stName = (id) => { const st = C.station(id); return st ? (st.city || st.site) : ''; };
+    const act = (a, arg) => () => { if (C.crewAct(c, a, arg)) this.bump(); };
+    const btn = (label, onClick, off) => ({ label, onClick, disabled: !!off, op: off ? 0.45 : 1 });
+    const dock = this.CREWL?.[c.side]?.dock || 'Dock chief', rc = C.repairCost(c);
+    const rows = [
+      { kicker: 'Wingman', title: W.alive ? W.name : 'No wingman', desc: W.alive ? `${W.sorties} sortie${W.sorties === 1 ? '' : 's'}. Flies a Striker beside you. Press Z in the field: follow, hold, hit your target, cover you. Lost for good if their HAWC goes down.` : 'Your last wingman is on the memorial. A new pilot costs 200 t of ore.', btns: W.alive ? [btn(W.on ? 'Flying with you' : 'Grounded', act('wingToggle'))] : [btn('Recruit · 200 t', act('recruit'), c.ore < 200)] },
+      { kicker: 'Mechanic', title: cr.mech.name, desc: (c.hull ?? 1) < 1 ? `Striker hull at ${pct(c.hull)}. Damage now carries over between missions until it is repaired. In the field, press 4 for a repair crawler.` : 'Striker hull at 100%. In the field, press 4 for a repair crawler.', btns: rc ? [btn(`Repair · ${rc} t`, act('repair'), c.ore < rc)] : [] },
+      { kicker: 'Dock chief', title: dock, desc: `Decides how many cells you launch with. In the field, press 3 for a crawler with two fresh cells. ${c.support.crawl} crawler runs per sortie.`, btns: [] },
+      { kicker: 'Plant operator', title: cr.plant.name, desc: cr.plant.at ? `Running the propellant plant at ${stName(cr.plant.at)}. Its ore yield is up by a quarter.` : 'Not assigned. Put them on one of your stations to raise its yield by a quarter.', btns: [btn(cr.plant.at ? 'Move to next station' : 'Assign', act('plant'), !held.length)] },
+      { kicker: 'Convoy driver', title: cr.driver.name, desc: cr.driver.at ? `Running ore crawlers from ${stName(cr.driver.at)}. Adds 60 t a sol while you hold it.` : 'Not assigned. A driver on one of your stations adds 60 t of ore a sol.', btns: [btn(cr.driver.at ? 'Move to next station' : 'Assign', act('driver'), !held.length)] },
+      { kicker: 'Prisoners', title: `${c.prisoners} Darken pilot${c.prisoners === 1 ? '' : 's'}`, desc: `Pilots you force out, then take on foot. Trade one for two fuel cells, or question one so the next operation faces one less threat level.${c.intel ? ` Intel in hand for ${c.intel} operation${c.intel === 1 ? '' : 's'}.` : ''}`, btns: [btn('Trade · +2 cells', act('trade'), !c.prisoners), btn('Question', act('question'), !c.prisoners)] },
+      ...c.hulls.map((h, i) => ({ kicker: 'Captured hull', title: h.name, desc: `Taken ${pct(h.k)} intact on sol ${h.sol}. Strip it for ore, or refit the frame as a reserve hull that walks out from the dock if yours goes down.`, btns: [btn(`Strip · +${C.stripValue(h)} t`, act('strip', i)), btn('Refit · 150 t', act('refit', i), c.ore < 150)] })),
+    ];
+    if (c.reserve) rows.push({ kicker: 'Reserve', title: `${c.reserve} reserve hull${c.reserve === 1 ? '' : 's'}`, desc: 'A refitted Striker walks out from the dock if your HAWC is destroyed in a mission.', btns: [] });
+    for (const m of c.memorial) rows.push({ kicker: 'Memorial', title: m.name, desc: `Lost on sol ${m.sol} after ${m.sorties} sortie${m.sorties === 1 ? '' : 's'}.`, btns: [] });
+    return rows;
+  }
+  noteFor(op, c) {
+    const N = { defend: 'They will hit the plant first. If it stops, the Hab stops breathing. Hold it.', capture: "I want that plant intact. Every cell they made there is one we don't have to.", raid: "Take the ore, leave the people. We'll need them talking to us when this is over.", destroy: "Drop the towers and get out. Don't stay to watch them fall.", hijack: 'Bring me one of their machines in one piece. Pilot out, hull intact.', escort: 'Those crawlers carry six weeks of air. Walk beside them the whole way.', intercept: 'Their haulers leave at dusk. Stop them before they reach the pad.', lander: 'Twelve of ours on that lander. Clear the pad and keep it clear.', orbital: 'Nobody hears you up there. Keep your cells topped and come home.' };
+    const who = (this.C?.COMMANDERS?.[c.side] || '').split(',')[0].replace(/^Commander\s+/, '');
+    return { text: N[op.kind] || N.defend, sign: who ? '— ' + who : '', stamp: 'Cleared · Sol ' + c.turn };
+  }
   canvasRef = React.createRef(); layerRef = React.createRef(); radarRef = React.createRef(); compassRef = React.createRef(); hitRef = React.createRef(); vigRef = React.createRef(); fadeRef = React.createRef();
 
+  showHud() {
+    if (this.state.hudOn) return; this.setState({ hudOn: true });
+    for (const el of document.querySelectorAll('[data-hud] [data-enter]')) el.__in = false; this.enterAnim();
+  }
   async componentDidMount() {
+    this.fitHud = () => { const z = Math.max(0.7, Math.min(1, Math.round(Math.min(innerWidth / 1500, innerHeight / 860) * 100) / 100)); if (z !== this.state.hudZoom) this.setState({ hudZoom: z }); };
+    this.fitHud(); window.addEventListener('resize', this.fitHud);
     this.installHover();
     this.onEnter = (e) => { if (e.key !== 'Enter' || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return; const s = this.state; if (s.overlay) return;
       if (s.arming) { if (!this.armVals?.().cantLaunch) this.launch(); } else if (s.screen === 'menu') this.goCampaign(); else if (s.screen === 'select') this.arm(s.selected); else if (s.screen === 'war' && s.selOp) this.deployOp(); else return; e.preventDefault(); };
@@ -718,11 +845,11 @@ class Component extends DCLogic {
     try {
       let saved = {};
       try { saved = JSON.parse(localStorage.getItem('marsHawc.v1') || '{}'); } catch (e) {}
-      const lv = await import('./hawc/levels.js?v=23');
-      this.C = await import('./hawc/campaign.js?v=23'); this.AG = lv.AGENCIES;
+      const lv = await import('./hawc/levels.js?v=61');
+      this.C = await import('./hawc/campaign.js?v=61'); this.AG = lv.AGENCIES; this.LV = lv; this.CREWL = lv.CREW;
       this.camp = this.C.loadCampaign(); if (this.camp && this.camp.cells == null) this.camp.cells = 10;
-      this.setState({ catalog: (await import('./hawc/catalog.js?v=23')).CATALOG, missions: lv.MISSIONS, units: lv.UNITS, credits: lv.CREDITS, settings: saved.settings || {}, completed: saved.completed || [], livery: saved.livery || 'factory', loadout: { ...DEF_LO, ...(saved.loadout || {}) }, view: saved.view === 'fp' ? 'fp' : 'tp', voice: saved.voice !== false, selOp: this.camp?.ops?.[0]?.id || null });
-      const { createEngine } = await import('./hawc/engine.js?v=23');
+      this.setState({ catalog: (await import('./hawc/catalog.js?v=61')).CATALOG, missions: lv.MISSIONS, units: lv.UNITS, credits: lv.CREDITS, settings: saved.settings || {}, vehicle: saved.vehicle || 'striker', completed: saved.completed || [], livery: (saved.liv2 && saved.livery) || 'field', loadout: { ...DEF_LO, ...(saved.loadout || {}) }, view: saved.view === 'fp' ? 'fp' : 'tp', voice: saved.voice !== false, selOp: this.camp?.ops?.[0]?.id || null });
+      const { createEngine } = await import('./hawc/engine.js?v=61');
       const self = this, dom = {};
       for (const [k, r] of [['layer', 'layerRef'], ['radar', 'radarRef'], ['compass', 'compassRef'], ['hit', 'hitRef'], ['vignette', 'vigRef'], ['fade', 'fadeRef']]) Object.defineProperty(dom, k, { get: () => self[r].current });
       this.engine = await createEngine({ canvas: this.canvasRef.current, dom, emit: (t, d) => this.onEngine(t, d) });
@@ -733,7 +860,7 @@ class Component extends DCLogic {
       this.setState({ screen: 'menu' });
     } catch (e) { console.error(e); this.setState({ error: 'Could not start: ' + (e.message || e) }); }
   }
-  componentWillUnmount() { window.removeEventListener('keydown', this.onEnter); clearTimeout(this.introTimer); this.engine?.dispose(); this.offHover?.(); }
+  componentWillUnmount() { window.removeEventListener('keydown', this.onEnter); window.removeEventListener('resize', this.fitHud); clearTimeout(this.introTimer); this.engine?.dispose(); this.offHover?.(); }
   // Target-lock hover on every button: corner brackets snap in, a scan line sweeps, the face lifts; press compresses and flashes
   installHover() {
     if (this.offHover) return;
@@ -774,7 +901,7 @@ class Component extends DCLogic {
     this.offHover = () => { document.removeEventListener('pointerover', enter); document.removeEventListener('pointerout', leave); document.removeEventListener('pointerdown', down); };
   }
   save(patch) {
-    const cur = { settings: this.state.settings, completed: this.state.completed, livery: this.state.livery, view: this.state.view, voice: this.state.voice, loadout: this.state.loadout, ...patch };
+    const cur = { settings: this.state.settings, completed: this.state.completed, livery: this.state.livery, liv2: true, view: this.state.view, voice: this.state.voice, loadout: this.state.loadout, ...patch };
     try { localStorage.setItem('marsHawc.v1', JSON.stringify(cur)); } catch (e) {}
   }
   bump() { if (this.camp) this.C.saveCampaign(this.camp); this.setState((s) => ({ campV: s.campV + 1 })); }
@@ -793,8 +920,8 @@ class Component extends DCLogic {
       else if (s.screen === 'select') this.select(d);
     }
     else if (t === 'pause') this.setState({ paused: d });
-    else if (t === 'lock') this.setState({ locked: d });
-    else if (t === 'lockfail') this.setState({ lockFail: true });
+    else if (t === 'lock') { this.setState({ locked: d }); if (d) this.showHud(); }
+    else if (t === 'lockfail') { this.setState({ lockFail: true, lockNote: true }); this.showHud(); clearTimeout(this.lockNoteT); this.lockNoteT = setTimeout(() => this.setState({ lockNote: false }), 8000); }
     else if (t === 'view') { this.setState({ view: d }); this.save({ view: d }); }
     else if (t === 'muted') this.setState({ muted: d });
     else if (t === 'started') this.setState({ screen: 'mission', flight: !!d?.flight });
@@ -824,7 +951,9 @@ class Component extends DCLogic {
     this.setState({ screen: 'war', overlay: null, mode: 'campaign', selOp: op?.id || null, warTab: tab || this.state.warTab });
     if (this.engine) { await this.engine.setSites(this.sitesFor()); this.engine.showSelect(op?.station); }
   }
-  chooseAgency(id) {
+  chooseAgency(id, fresh) {
+    const saved = !fresh && this.C.loadCampaign(id);
+    if (saved) { if (saved.cells == null) saved.cells = 10; this.camp = saved; this.bump(); this.goWar(); return; }
     this.camp = this.C.newCampaign(id); this.bump();
     this.setState({ screen: 'intro', introI: 0, selOp: this.camp.ops[0]?.id, warTab: 'brief' });
     Promise.resolve(this.engine?.setSites(this.sitesFor())).then(() => this.engine?.hideSites());
@@ -845,12 +974,13 @@ class Component extends DCLogic {
   setSetting(k, v) { const settings = { ...(this.state.settings || {}), [k]: v }; this.setState({ settings }); this.save({ settings }); if (k === 'mouseSensitivity') this.engine?.setOptions({ sens: v }); if (k === 'invertY') this.engine?.setOptions({ invertY: v }); }
   opts() {
     const p = { difficulty: this.setting('difficulty'), mouseSensitivity: this.setting('mouseSensitivity'), invertY: this.setting('invertY'), dayLength: this.setting('dayLength') };
-    return { loadout: this.pendingLoadout || { ...DEF_LO, missiles: 24 }, livery: this.state.livery, difficulty: p.difficulty ?? 'Veteran', sens: p.mouseSensitivity ?? 1, invertY: !!p.invertY, view: this.state.view, dayLen: ({ '18 min': 18, '36 min': 36, '72 min': 72, Frozen: 0 })[p.dayLength ?? '36 min'] ?? 36 };
+    const cc = this.state.mode === 'campaign' && this.camp ? this.C.ensureCrew(this.camp) : null, cw = cc?.crew?.wing;
+    return { wing: cc ? !!(cw && cw.alive && cw.on) : true, wingName: cc && cw?.alive ? cw.name : undefined, mechName: cc?.crew?.mech?.name, hull: cc ? cc.hull : undefined, reserve: cc?.reserve || 0, crawl: cc?.support?.crawl ?? 2, loadout: this.pendingLoadout || { ...DEF_LO, missiles: 24 }, livery: this.state.livery, vehicle: this.state.vehicle || 'striker', level: this.level(), difficulty: p.difficulty ?? 'Veteran', sens: p.mouseSensitivity ?? 1, invertY: !!p.invertY, view: this.state.view, dayLen: ({ '18 min': 18, '36 min': 36, '72 min': 72, Frozen: 0 })[p.dayLength ?? '36 min'] ?? 36 };
   }
   deploy(target) {
     if (!this.engine) return;
     const isL = typeof target === 'object';
-    this.setState({ screen: 'loading', ...(isL ? {} : { selected: target, mode: 'training' }), prog: 0, progLabel: 'Building terrain', result: null, news: null, paused: false, hud: null, overlay: null, locked: false });
+    this.setState({ screen: 'loading', ...(isL ? {} : { selected: target, mode: 'training' }), prog: 0, progLabel: 'Building terrain', hudOn: false, result: null, news: null, paused: false, hud: null, overlay: null, locked: false });
     this.engine.setQuality(this.setting('graphics') === 'Fast' ? 0.5 : 1);
     this.engine.startMission(target, this.opts()).catch((e) => { console.error(e); this.setState({ screen: isL ? 'war' : 'select', error: String(e.message || e) }); });
   }
@@ -882,19 +1012,37 @@ class Component extends DCLogic {
     if (A.camp) { this.camp.ore = Math.max(0, this.camp.ore - F.cost); this.camp.cells = Math.max(0, (this.camp.cells ?? 0) - F.v.cells); this.bump(); }
     this.pendingLoadout = { ...F.v }; this.save({ loadout: this.state.loadout }); this.setState({ arming: null }); this.deploy(A.t);
   }
+  level() { return this.state.mode === 'campaign' && this.camp ? (this.camp.turn || 1) - 1 : Object.keys(this.state.completed || {}).length; }
+  threatTxt() { const L = this.LV; if (!L?.threat) return ''; const t = L.threat(this.level(), L.readSkill().r); return `Enemy threat: ${L.threatLabel(t)}`; }
+  rides() {
+    const pick = this.state.vehicle || 'striker';
+    return [['striker', 'Striker', 'HAWC'], ['mattock', 'Mattock', 'Tank']].map(([id, name, cls]) => ({ name, cls, border: pick === id ? 'var(--color-accent-300)' : 'color-mix(in srgb, var(--color-bg) 22%, transparent)', bg: pick === id ? 'color-mix(in srgb, var(--color-accent-500) 30%, transparent)' : 'rgba(3,4,5,.4)', onClick: () => { this.setState({ vehicle: id }); this.save({ vehicle: id }); } }));
+  }
   armVals() {
     if (!this.state.arming) return { rows: [], site: '', costTxt: '', oreTxt: '', launchLabel: '', cantLaunch: true, launch: () => {}, costColor: '' };
     const A = this.armInfo(), v = A.v, set = (k, x) => this.setState((st) => ({ loadout: { ...st.loadout, [k]: x } }));
-    const row = (k, label, note, val, min, max, step, cost, col) => ({ label, note, value: String(val), atMin: val <= min, atMax: val >= max, cost,
+    const tank = (this.state.vehicle || 'striker') === 'mattock';
+    const row = (k, label, note, val, min, max, step, cost, col, disp, extra = 0) => ({ label, note, value: disp ?? String(val), atMin: val <= min, atMax: val >= max,
+      cost: extra > 0 ? `+${extra} t` : cost, costColor: extra > 0 ? GOLD : 'var(--color-accent-300)',
       dec: () => set(k, Math.max(min, val - step)), inc: () => set(k, Math.min(max, val + step)),
-      pips: Array.from({ length: Math.round(max / step) }, (_, i) => ({ bg: i < Math.round(val / step) ? col : 'color-mix(in srgb, var(--color-bg) 14%, transparent)' })) });
+      pips: Array.from({ length: Math.round(max / step) }, (_, i) => ({ bg: i < Math.round(val / step) ? col : 'color-mix(in srgb, var(--color-bg) 14%, transparent)', label: `Set ${label.toLowerCase()} to ${disp != null ? (i + 1) * step / 20 : (i + 1) * step}`, onClick: () => set(k, Math.min(max, Math.max(min, (i + 1) * step))) })) });
+    const xr = A.camp ? Math.max(0, (v.rounds - 400) / 200) * 15 : 0, xm = A.camp ? Math.max(0, (v.missiles - 2 * A.salvo) / A.salvo) * 20 : 0;
     const rows = [
-      row('cells', 'Power cells', `About ${Math.round(v.cells * CELL_S / 60)} min on the move. Running and jump jets burn faster. Wrecked HAWCs drop more.`, v.cells, 1, A.camp ? Math.max(1, Math.min(8, A.stock)) : 8, 1, A.camp ? `${A.stock} in store from your plants` : 'Free in training', POWER),
-      row('rounds', 'Autocannon rounds', `About ${Math.round(v.rounds / 9)} s of sustained fire. Ammo crates add 300.`, v.rounds, 200, 1600, 200, A.camp ? '400 standard, then 15 t per 200' : 'Free in training', 'var(--color-accent-300)'),
-      row('missiles', 'Missiles', `${v.missiles / A.salvo} salvos of ${A.salvo}. Pod capacity ${A.mmax} at ${MKN(A.mk)}.`, v.missiles, A.salvo, A.mmax, A.salvo, A.camp ? `${2 * A.salvo} standard, then 20 t a salvo` : 'Free in training', 'var(--color-accent-300)'),
+      row('cells', 'Power cells', A.camp && A.stock <= 0 ? 'Your store is empty, so command loans one emergency cell. Hold a station with ice to make more. Wrecks drop cells too.' : `About ${Math.round(v.cells * CELL_S / 60)} min on the move. ${tank ? 'Hard driving burns faster.' : 'Running and jump jets burn faster.'} Wrecks drop more.`, v.cells, 1, A.camp ? Math.max(1, Math.min(8, A.stock)) : 8, 1, A.camp ? (A.stock > 0 ? `${v.cells} of ${A.stock} in store` : 'Store empty · 1 on loan') : 'Free in training', POWER),
+      tank ? row('rounds', 'Main gun shells', `152 mm, one every 1.5 s, 7 m blast. Ammo crates add 15.`, v.rounds, 200, 1600, 200, A.camp ? '20 included' : 'Free in training', 'var(--color-accent-300)', String(v.rounds / 20), xr)
+        : row('rounds', 'Autocannon rounds', `About ${Math.round(v.rounds / 9)} s of sustained fire. Ammo crates add 300.`, v.rounds, 200, 1600, 200, A.camp ? '400 included' : 'Free in training', 'var(--color-accent-300)', undefined, xr),
+      row('missiles', tank ? 'Guided rounds' : 'Missiles', `${v.missiles / A.salvo} salvos of ${A.salvo}${tank ? ', fired from the gun tube' : ''}. Capacity ${A.mmax} at ${MKN(A.mk)}.`, v.missiles, A.salvo, A.mmax, A.salvo, A.camp ? `${2 * A.salvo} included` : 'Free in training', 'var(--color-accent-300)', undefined, xm),
     ];
     const short = A.camp && this.camp.ore < A.cost, F = this.fitLoad(A);
-    return { rows, site: A.site, costTxt: A.camp ? `${A.cost} t` : 'Free', costColor: short ? '#ffb38a' : 'var(--color-bg)', oreTxt: A.camp ? (short ? `${this.camp.ore} t in store. Launch trims to ${F.v.rounds} rounds and ${F.v.missiles} missiles (${F.cost} t).` : `${this.camp.ore} t of ore in store`) : 'Training range',
+    const VEH = [['striker', 'Striker', 'HAWC · walker', 'Jump jets, strafes, climbs. Can step out and hijack.'], ['mattock', 'Mattock', 'Tank · tracks', 'Heavy armour, 152 mm gun. Slow to turn, no jets.']];
+    const pick = this.state.vehicle || 'striker';
+    const U = this.state.units || {}, hpMax = Math.max(U.striker?.hp || 1, U.mattock?.hp || 1);
+    // Top speed: Striker runs at 43 km/h (spec sheet); Mattock from its drive speed
+    const VS = { striker: [['Armour', U.striker?.hp || 0, hpMax, (x) => x.toLocaleString()], ['Speed', 43, 43, (x) => x + ' km/h'], ['Gun', 2, 5, () => 'Autocannon ×2']], mattock: [['Armour', U.mattock?.hp || 0, hpMax, (x) => x.toLocaleString()], ['Speed', Math.round((U.mattock?.speed || 9) * 3.6), 43, (x) => x + ' km/h'], ['Gun', 5, 5, () => '152 mm']] };
+    const vehicles = VEH.map(([id, name, cls, note]) => ({ name, cls, note, on: pick === id, op: pick === id ? 1 : 0.78, tag: pick === id ? 'Selected' : 'Switch', tagColor: pick === id ? 'var(--color-accent-100)' : 'color-mix(in srgb, var(--color-bg) 70%, transparent)', tagBorder: pick === id ? 'var(--color-accent-300)' : 'color-mix(in srgb, var(--color-bg) 28%, transparent)',
+      stats: VS[id].map(([k, x, mx, f]) => ({ k, v: f(x), w: Math.round(x / mx * 100) + '%' })), border: pick === id ? 'var(--color-accent-300)' : 'color-mix(in srgb, var(--color-bg) 22%, transparent)', bg: pick === id ? 'color-mix(in srgb, var(--color-accent-500) 22%, transparent)' : 'rgba(3,4,5,.4)', onClick: () => { this.setState({ vehicle: id }); this.save({ vehicle: id }); } }));
+    const ore = A.camp ? this.camp.ore : 0;
+    return { rows, vehicles, hasOre: !!A.camp, spendW: Math.min(100, ore ? Math.round(A.cost / ore * 100) : 100) + '%', threat: this.threatTxt(), vname: pick === 'mattock' ? 'Mattock' : 'Striker', site: A.site, costTxt: A.camp ? `${A.cost} t` : 'Free', costColor: short ? '#ffb38a' : 'var(--color-bg)', oreTxt: A.camp ? (short ? `${this.camp.ore} t in store. Launch trims to ${F.v.rounds} rounds and ${F.v.missiles} missiles (${F.cost} t).` : `${this.camp.ore - A.cost} t left of ${this.camp.ore} t in store`) : 'Training range, nothing is charged',
       launchLabel: `Launch to ${A.site}`, cantLaunch: false, launch: () => this.launch() };
   }
   componentDidUpdate() {
@@ -908,7 +1056,7 @@ class Component extends DCLogic {
     this.setState({ result: null, paused: false, hud: null, news: null });
     const p = this.engine?.quitMission(); Promise.resolve(p).then(() => (dest === 'war' ? this.goWar('feed') : dest === 'menu' ? this.goMenu() : this.goSelect()));
   }
-  acceptLoss() { if (this.curOp) { const news = this.C.resolve(this.camp, this.curOp, false); this.curOp = null; this.bump(); } this.leaveMission('war'); }
+  acceptLoss() { if (this.curOp) { const news = this.C.resolve(this.camp, this.curOp, false, this.state.result?.stats); this.curOp = null; this.bump(); } this.leaveMission('war'); }
   warVals() {
     const c = this.camp, C = this.C, AG = this.AG, s = this.state;
     if (!c) return { ops: [], tabs: [], stats: [], b: { rows: [] }, armory: [], feed: [], act: '', actLine: '' };
@@ -918,9 +1066,10 @@ class Component extends DCLogic {
         bg: on ? 'color-mix(in srgb, var(--color-accent-900) 78%, transparent)' : 'color-mix(in srgb, #030405 62%, transparent)', border: on ? 'var(--color-accent-400)' : op.urgent ? '#ffb38a' : 'color-mix(in srgb, var(--color-bg) 18%, transparent)',
         onClick: () => { this.setState({ selOp: op.id, warTab: 'brief' }); this.engine?.focusSite(op.station); } }; });
     const op = c.ops.find((o) => o.id === s.selOp) || c.ops[0];
+    let note = null;
     let b = { kicker: '', title: 'No operations', probe: '', coords: '', text: '', rows: [] };
     if (op) {
-      const st = C.station(op.station), L = C.missionFor(c, op), own = AG[c.owners[st.id]];
+      const st = C.station(op.station), L = C.missionFor(c, op), own = AG[c.owners[st.id]]; note = this.noteFor(op, c);
       const reward = { capture: `Station, +${st.yield} t a sol`, destroy: `Station, +${st.yield} t a sol`, hijack: `Station, +${st.yield} t a sol`, raid: `${Math.round(st.yield * 2.5)} t, their output halved`, intercept: '520 t of ore', escort: '480 t of ore', lander: '650 t of ore', defend: 'Keep the station' }[op.kind];
       b = { kicker: `${C.OPS[op.kind].label} · Threat ${'I'.repeat(op.threat)}`, title: L.title, probe: `${st.site} · ${st.probe}`, coords: `${fmtLat(st.lat)} ${fmtLon(st.lon)}`, text: L.brief,
         rows: [{ k: 'Held by', v: own?.full || own?.name || '' }, { k: 'Enemy', v: (AG[enemyOf(op)] || AG.darken).full }, { k: 'Mine output', v: `${st.yield} t a sol` }, { k: 'Ice', v: `${C.ICE_LABEL[C.iceOf(st)]}, ${C.iceOf(st)} cell${C.iceOf(st) > 1 ? 's' : ''} a sol` }, { k: 'Conditions', v: L.intel }, { k: 'Reward', v: reward }] };
@@ -936,9 +1085,9 @@ class Component extends DCLogic {
     const tab = s.warTab;
     return {
       act: C.actOf(c).title, actLine: C.actOf(c).line, agency: side.name, f0: side.flag[0], f1: side.flag[1], f2: side.flag[2], sol: c.turn, ore: c.ore,
-      stats: [{ k: 'Sol', v: String(c.turn) }, { k: 'Ore', v: `${c.ore} t` }, { k: 'Fuel cells', v: `${c.cells ?? 0} +${C.cellIncome(c)}` }, { k: 'Points', v: (c.score || 0).toLocaleString('en-US') }, { k: 'Income a sol', v: `+${C.income(c)} t` }, { k: 'Stations', v: `${C.held(c).length} / ${C.STATIONS.length}` }],
-      ops, b, armory, feed, isBrief: tab === 'brief', isArmory: tab === 'armory', isFeed: tab === 'feed',
-      tabs: [['brief', 'Briefing'], ['armory', 'Armory'], ['feed', 'Red Feed']].map(([id, label]) => ({ label, line: tab === id ? 'var(--color-accent-400)' : 'transparent', color: tab === id ? 'var(--color-bg)' : 'color-mix(in srgb, var(--color-bg) 60%, transparent)', onClick: () => this.setState({ warTab: id }) })),
+      stats: [{ k: 'Sol', v: String(c.turn) }, { k: 'Ore', v: `${c.ore} t` }, { k: 'Cells', v: `${c.cells ?? 0} +${C.cellIncome(c)}` }, { k: 'Points', v: (c.score || 0).toLocaleString('en-US') }, { k: 'Per sol', v: `+${C.income(c)} t` }, { k: 'Held', v: `${C.held(c).length} / ${C.STATIONS.length}` }],
+      ops, b, note, hasNote: !!note, armory, feed, isBrief: tab === 'brief', isArmory: tab === 'armory', isFeed: tab === 'feed', isCrew: tab === 'crew', crewRows: tab === 'crew' ? this.crewRows(c) : [],
+      tabs: [['brief', 'Briefing'], ['armory', 'Armory'], ['crew', 'Crew'], ['feed', 'Red Feed']].map(([id, label]) => ({ label, line: tab === id ? 'var(--color-accent-400)' : 'transparent', color: tab === id ? 'var(--color-bg)' : 'color-mix(in srgb, var(--color-bg) 60%, transparent)', onClick: () => this.setState({ warTab: id }) })),
     };
   }
   // The HUD updates 12 times a second. When nothing but the HUD changed, reuse the rest of the last render.
@@ -950,10 +1099,18 @@ class Component extends DCLogic {
   hudVals() {
     const s = this.state;
     const h = s.hud || BLANK_HUD, inHawc = h.mode === 'hawc', mk = h.mk || {}, sup = h.support || {};
+    // Key hints: shown for 25 s after the controls change (mission start, leaving or boarding a machine)
+    const modeKey = !inHawc ? 'foot' : h.tank ? 'tank' : 'hawc';
+    const tp = String(h.time || '0:00').split(':'), tsec = (+tp[0] || 0) * 60 + (+tp[1] || 0);
+    if (this.hintMode !== modeKey || s.screen !== 'mission' || tsec < 2) { this.hintMode = modeKey; this.hintAt = Date.now(); }
+    // Weapons and call-ins are already listed in the weapons panel; these are the keys it doesn't show.
+    const K = (key, text) => ({ key, text, op: '1' });
+    const hints = s.screen !== 'mission' || s.flight || Date.now() - (this.hintAt || 0) > 25000 ? [] : modeKey === 'foot' ? [K('W A S D', 'Move'), K('Shift', 'Run'), K('E', 'Board an empty hull'), K('N', 'Night vision')]
+      : modeKey === 'tank' ? [K('W S', 'Drive'), K('A D', 'Turn hull'), K('Mouse', 'Turret'), K('V', 'View'), K('N', 'Night vision')] : [K('W A S D', 'Move'), K('Shift', 'Sprint'), K('Space', 'Jump jets'), K('V', 'View'), K('N', 'Night vision')];
     const steps = (h.objective.steps || []).map((x) => ({ text: x.text, box: x.state === 'done' ? 'var(--color-accent-300)' : 'transparent', opacity: x.state === 'todo' ? '0.5' : '1' }));
     const hud = {
-      ...h, fp: inHawc && h.view === 'fp', inHawc, onFoot: !inHawc, steps,
-      msgList: (h.msgs || []).slice(-3).map((t) => ({ text: t })), aimTxt: h.aimDist && h.aimDist < 650 ? h.aimDist + ' m' : '',
+      ...h, fp: inHawc && h.view === 'fp', inHawc, onFoot: !inHawc, steps, hints, hasHints: hints.length > 0,
+      msgList: (h.msgs || []).slice(-3).map((x) => (typeof x === 'string' ? { text: x, hasWho: false } : { ...x, hasWho: !!x.name })), aimTxt: h.aimDist && h.aimDist < 650 ? h.aimDist + ' m' : '',
       armorPct: Math.round(h.armor * 100), armorW: pct(h.armor), armorFill: h.armor < 0.3 ? HATCH : 'var(--color-accent-300)', armorLabel: inHawc ? 'Armor' : 'Suit integrity',
       heatW: pct(h.heat), heatPct: h.noPower ? 'No power' : h.shut ? 'Shut down' : pct(h.heat), heatLabel: 'Heat', heatFill: h.heat > 0.8 ? HATCH : 'var(--color-bg)',
       fuelW: pct(h.fuel), fuelPct: pct(h.fuel),
@@ -961,16 +1118,18 @@ class Component extends DCLogic {
       hasNvLabel: !!h.nv || (h.night || 0) > 0.45, nvLabel: h.nv ? 'Night vision on' : 'Night vision', nvBg: h.nv ? '#8fe3a8' : 'color-mix(in srgb, var(--color-accent-900) 70%, transparent)', nvColor: h.nv ? '#030405' : 'var(--color-bg)',
       hasRelay: h.relay != null, relayPct: Math.round((h.relay || 0) * 100), relayW: pct(h.relay), barLabel: h.barLabel || 'Relay integrity',
       hasPrompt: !!h.prompt, promptKey: h.prompt?.key || '', promptText: h.prompt?.text || '',
-      hasLock: !!h.lock && inHawc, lockBg: h.lock === 'Locked' ? 'var(--color-accent)' : 'color-mix(in srgb, var(--color-accent-900) 75%, transparent)',
+      hasLock: !!h.lock && inHawc, hasAimPart: !!h.aimPart, aimPart: h.aimPart || '', lockBg: h.lock === 'Locked' ? 'var(--color-accent)' : 'color-mix(in srgb, var(--color-accent-900) 75%, transparent)',
       gashrBoxes: [0, 1, 2, 3, 4].map((i) => ({ bg: i < h.gashr ? 'var(--color-accent-300)' : 'transparent' })),
       viewLabel: VIEWS[h.view] || 'Chase',
       weapons: inHawc
-        ? [{ key: 'LMB', name: `Autocannon ${MKN(mk.ac)}`, count: h.noPower ? 'No power' : h.shut ? 'Offline' : String(h.rounds ?? 0), ready: pct(1 - h.heat) }, { key: 'RMB', name: `Missiles ×${h.salvo || 4} ${MKN(mk.msl)}`, count: String(h.ammo), ready: pct(h.mslReady) }, { key: '1', name: 'Orbital strike', count: String(sup.strike ?? 0), ready: sup.strike ? '100%' : '0%' }, { key: '2', name: 'Supply drop', count: String(sup.drop ?? 0), ready: sup.drop ? '100%' : '0%' }]
-        : [{ key: 'LMB', name: `PRIF44 rifle ${MKN(mk.rifle)}`, count: '∞', ready: '100%' }, { key: 'Q', name: 'GASHR launcher', count: String(h.gashr), ready: pct(h.gashr / 5) }, { key: 'SPC', name: `Jetpack ${MKN(mk.jet)}`, count: pct(h.jp ?? 1), ready: pct(h.jp ?? 1) }, { key: '1', name: 'Orbital strike', count: String(sup.strike ?? 0), ready: sup.strike ? '100%' : '0%' }],
+        ? [{ key: 'LMB', name: h.tank ? 'Main gun 152 mm' : `Autocannon ${MKN(mk.ac)}`, count: h.noPower ? 'No power' : h.shut ? 'Offline' : String(h.tank ? Math.floor((h.rounds ?? 0) / 20) : (h.rounds ?? 0)), ready: pct(1 - h.heat) }, { key: 'RMB', name: `${h.tank ? 'Guided rounds' : 'Missiles'} ×${h.salvo || 4} ${MKN(mk.msl)}${h.top ? ' · top attack' : ''}`, count: String(h.ammo), ready: pct(h.mslReady) }, { key: '1', name: 'Orbital strike', count: String(sup.strike ?? 0), ready: sup.strike ? '100%' : '0%' }, { key: '2', name: 'Supply drop', count: String(sup.drop ?? 0), ready: sup.drop ? '100%' : '0%' }, ...(h.extraW || [])]
+        : [{ key: 'LMB', name: `PRIF44 ${MKN(mk.rifle)} · ${h.rifleBurst ? 'burst' : 'single'}`, count: '∞', ready: '100%' }, { key: 'Q', name: 'GASHR launcher', count: String(h.gashr), ready: pct(h.gashr / 5) }, { key: 'SPC', name: `Jetpack ${MKN(mk.jet)}`, count: pct(h.jp ?? 1), ready: pct(h.jp ?? 1) }, { key: '1', name: 'Orbital strike', count: String(sup.strike ?? 0), ready: sup.strike ? '100%' : '0%' }, ...(h.extraW || [])],
     };
     const ARM = 'polygon(0 0,100% 0,100% 40%,80% 48%,80% 100%,20% 100%,20% 48%,0 40%)', LEG = 'polygon(12% 0,88% 0,88% 76%,100% 86%,100% 100%,0 100%,0 86%,12% 76%)';
-    const PB = [['cockpit', 24, 0, 16, 10, 'polygon(22% 0,78% 0,100% 100%,0 100%)'], ['torso', 17, 12, 30, 26, 'polygon(0 0,100% 0,100% 68%,78% 100%,22% 100%,0 68%)'], ['lArm', 2, 13, 13, 28, ARM], ['rArm', 49, 13, 13, 28, ARM], ['lLeg', 18, 40, 13, 38, LEG], ['rLeg', 33, 40, 13, 38, LEG]], pp = h.parts || {};
-    const PN = { cockpit: 'Cockpit', torso: 'Torso', lArm: 'Left arm', rArm: 'Right arm', lLeg: 'Left leg', rLeg: 'Right leg' };
+    const TPB = [['lArm', 0, 22, 26, 4, 'none'], ['cockpit', 24, 14, 28, 18, 'polygon(15% 0,85% 0,100% 100%,0 100%)'], ['torso', 6, 34, 54, 16, 'polygon(8% 0,100% 0,100% 100%,0 100%)'], ['lLeg', 2, 52, 60, 14, 'polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%)']];
+    const PB = h.tank ? TPB : [['cockpit', 24, 0, 16, 10, 'polygon(22% 0,78% 0,100% 100%,0 100%)'], ['torso', 17, 12, 30, 26, 'polygon(0 0,100% 0,100% 68%,78% 100%,22% 100%,0 68%)'], ['lArm', 2, 13, 13, 28, ARM], ['rArm', 49, 13, 13, 28, ARM], ['lLeg', 18, 40, 13, 38, LEG], ['rLeg', 33, 40, 13, 38, LEG]], pp = h.parts || {};
+    hud.jetLabel = h.tank ? 'Gun on target' : 'Jump jets';
+    const PN = h.tank ? { cockpit: 'Turret', torso: 'Hull', lArm: 'Gun', rArm: 'Gun', lLeg: 'Tracks', rLeg: 'Tracks' } : { cockpit: 'Cockpit', torso: 'Torso', lArm: 'Left arm', rArm: 'Right arm', lLeg: 'Left leg', rLeg: 'Right leg' };
     hud.hasShield = inHawc && !!h.hasSh;
     hud.shieldW = pct(h.shield || 0); hud.shieldTxt = !h.shieldOn ? 'Off' : (h.shield || 0) <= 0 ? 'Down' : pct(h.shield || 0); hud.shieldTxtColor = !h.shieldOn || (h.shield || 0) <= 0 ? '#ffb38a' : 'var(--color-bg)';
     hud.shieldFill = (h.shield || 0) <= 0 ? HATCH : '#9fd0ff';
@@ -990,7 +1149,7 @@ class Component extends DCLogic {
     const ms = s.missions;
     const selM = ms.find((m) => m.id === s.selected) || ms[0] || { n: '01', title: '', site: '', region: '', brief: '', typeLabel: '', lat: 0, lon: 0, time: '', sunElev: 0, intel: '', terrain: 'canyon' };
     const livLabel = (LIVERIES.find((l) => l[0] === s.livery) || LIVERIES[0])[1];
-    const sel = { ...selM, coords: `${fmtLat(selM.lat)}  ${fmtLon(selM.lon)}`, rows: [{ k: 'Terrain', v: TERRAIN[selM.terrain] }, selM.type === 'flight' ? { k: 'Local time', v: selM.time } : { k: 'Local time', v: `${selM.time}, sun ${selM.sunElev}° up` }, { k: 'Hostiles', v: selM.intel }, selM.type === 'flight' ? { k: 'Your craft', v: selM.craft } : { k: 'Your HAWC', v: `Striker, ${livLabel}` }] };
+    const sel = { ...selM, coords: `${fmtLat(selM.lat)}  ${fmtLon(selM.lon)}`, rows: [{ k: 'Terrain', v: TERRAIN[selM.terrain] }, selM.type === 'flight' ? { k: 'Local time', v: selM.time } : { k: 'Local time', v: `${selM.time}, sun ${selM.sunElev}° up` }, { k: 'Hostiles', v: selM.intel }, selM.type === 'flight' ? { k: 'Your craft', v: selM.craft } : (s.vehicle === 'mattock' ? { k: 'Your tank', v: 'Mattock, 152 mm gun' } : { k: 'Your HAWC', v: `Striker, ${livLabel}` })] };
     if (camp && this.curL) Object.assign(sel, { n: this.curL.n, site: this.curL.site, typeLabel: this.curL.typeLabel, title: this.curL.title });
     const missionCards = ms.map((m) => {
       const on = m.id === s.selected, done = s.completed.includes(m.id);
@@ -1010,17 +1169,18 @@ class Component extends DCLogic {
     const scr = s.screen;
     const navTab = (id, label, on, fn) => ({ label, line: on ? 'var(--color-accent-400)' : 'transparent', color: on ? 'var(--color-bg)' : 'color-mix(in srgb, var(--color-bg) 62%, transparent)', onClick: fn });
     const nav = [navTab('c', 'Campaign', scr === 'war' || scr === 'agency', () => this.goCampaign()), navTab('t', 'Training', scr === 'select', () => this.goSelect()), navTab('h', 'Hangar', scr === 'hangar', () => this.openHangar(scr === 'war' ? 'war' : scr === 'select' ? 'select' : 'menu'))];
-    const agencyCards = c && scr !== 'agency' ? [] : AG_ORDER.map((id) => { const A = this.AG?.[id] || { name: id, full: '', flag: ['#444', '#666', '#444'] }, st = (this.C?.STATIONS || []).filter((x) => x.owner === id), ore = st.reduce((t, x) => t + x.yield, 0);
-      return { name: A.name, full: A.full, f0: A.flag[0], f1: A.flag[1], f2: A.flag[2], sites: st.map((x) => ({ site: x.city || x.site, probe: x.probe })), count: `${st.length} station${st.length === 1 ? '' : 's'}`, ore: `${ore} t a sol`, onClick: () => this.chooseAgency(id) }; });
+    const agencyCards = scr !== 'agency' ? [] : AG_ORDER.map((id) => { const A = this.AG?.[id] || { name: id, full: '', flag: ['#444', '#666', '#444'] }, st = (this.C?.STATIONS || []).filter((x) => x.owner === id), ore = st.reduce((t, x) => t + x.yield, 0);
+      return { name: A.name, full: A.full, f0: A.flag[0], f1: A.flag[1], f2: A.flag[2], sites: st.map((x) => ({ site: x.city || x.site, probe: x.probe })), count: `${st.length} station${st.length === 1 ? '' : 's'}`, ore: `${ore} t a sol`, onClick: () => this.chooseAgency(id),
+        ...(() => { const sv = this.C?.savedCampaign?.(id), cur = c && c.side === id, h = sv ? this.C.held(sv).length : 0; return { hasStatus: !!sv, status: sv ? `${cur ? 'Flying now' : 'Saved'} · Sol ${sv.turn} · ${h} held` : '', cta: sv ? 'Continue' : 'Start', saved: !!sv, restart: () => this.chooseAgency(id, true), border: cur ? 'var(--color-accent-400)' : 'color-mix(in srgb, var(--color-bg) 18%, transparent)' }; })() }; });
     const lines = this.introLines || [];
     return {
       canvasRef: this.canvasRef, layerRef: this.layerRef, radarRef: this.radarRef, compassRef: this.compassRef, hitRef: this.hitRef, vigRef: this.vigRef, fadeRef: this.fadeRef,
-      isGroundHud: !s.flight, clickHint: s.flight ? 'Mouse steers · W/S throttle · A/D roll · Esc pauses' : 'Mouse aims · WASD walks · Esc pauses', isBoot: scr === 'boot', isMenu: scr === 'menu' && !s.overlay, isSelect: scr === 'select', isHangar: scr === 'hangar', isLoading: scr === 'loading', isMission: scr === 'mission',
+      isGroundHud: !s.flight, clickHint: s.flight ? 'Mouse steers · W/S throttle · A/D roll · Esc pauses' : (s.hud?.tank || s.vehicle === 'mattock' ? 'Mouse turns the turret · W/S drive · A/D turn · Esc pauses' : 'Mouse aims · WASD walks · Esc pauses'), isBoot: scr === 'boot', isMenu: scr === 'menu' && !s.overlay, isSelect: scr === 'select', isHangar: scr === 'hangar', isLoading: scr === 'loading', isMission: scr === 'mission',
       isAgency: scr === 'agency', isIntro: scr === 'intro', isWar: scr === 'war',
       error: s.error, progW: pct(s.prog), progLabel: s.progLabel,
       ctaLabel: c ? 'Continue campaign' : 'New campaign', ctaSub: c ? `${this.AG?.[c.side]?.name} · Sol ${c.turn} · ${this.C.held(c).length} stations` : '',
       primaryCta: () => this.goCampaign(),
-      menuLinks: [...(c ? [{ label: 'New campaign', onClick: () => this.goAgency() }] : []), { label: 'Training', onClick: () => this.goSelect() }, { label: 'Hangar', onClick: () => this.openHangar('menu') }, ...(c ? [] : [{ label: 'Controls', onClick: () => this.setState({ overlay: 'controls' }) }])],
+      menuLinks: [...(c ? [{ label: 'Change agency', onClick: () => this.goAgency() }] : []), { label: 'Training', onClick: () => this.goSelect() }, { label: 'Hangar', onClick: () => this.openHangar('menu') }, ...(c ? [] : [{ label: 'Controls', onClick: () => this.setState({ overlay: 'controls' }) }])],
       soundLabel: s.muted ? 'Sound off' : 'Sound on', voiceLabel: s.voice ? 'Voice on' : 'Voice off',
       toggleVoice: () => { const v = !s.voice; this.engine?.setVoice(v); this.setState({ voice: v }); this.save({ voice: v }); },
       nav, agencyCards, war: this.warVals(), deployOp: () => this.deployOp(), openHangarWar: () => this.openHangar('war'),
@@ -1030,9 +1190,9 @@ class Component extends DCLogic {
       openHangarMenu: () => this.openHangar('menu'), openHangarSelect: () => this.openHangar('select'),
       openControls: () => this.setState({ overlay: 'controls' }), openCredits: () => this.setState({ overlay: 'credits' }), closeOverlay: () => this.setState({ overlay: null }), stop: (e) => e.stopPropagation(),
       toggleMute: () => { const m = !s.muted; this.engine?.setMuted(m); this.setState({ muted: m }); },
-      missionCards, sel, deploySel: () => this.arm(s.selected),
-      hangarTabs: [['hawc', 'HAWC', () => this.showUnit('striker')], ['intel', 'Enemy', () => this.showUnit('talon')], ['base', 'Base', () => this.showAsset('relay')], ['craft', 'Craft', () => this.showAsset('lander')], ['crew', 'Crew', () => this.showAsset('pilot')]].map(([id, label, go]) => ({ label, checked: s.hangarTab === id, onClick: () => { this.setState({ hangarTab: id }); go(); } })),
-      isAssetTab: (s.catalog || []).some((c) => c.cat === s.hangarTab), assetList: [...(s.hangarTab === 'hawc' ? [{ id: 'striker', name: 'Striker', unit: true }] : []), ...(s.catalog || []).filter((c) => c.cat === s.hangarTab)].map((c) => ({ name: c.name, bg: s.hangarUnit === c.id ? 'var(--color-text)' : 'transparent', color: s.hangarUnit === c.id ? 'var(--color-bg)' : 'var(--color-text)', onClick: () => (c.unit ? this.showUnit(c.id) : this.showAsset(c.id)) })),
+      missionCards, sel, deploySel: () => this.arm(s.selected), rides: this.rides(), selGround: (s.missions || []).find((x) => x.id === s.selected)?.terrain !== 'orbit', warGround: this.camp?.ops?.find((x) => x.id === s.selOp)?.kind !== 'orbital',
+      hangarTabs: [['hawc', 'Yours', () => this.showUnit('striker')], ['intel', 'Enemy', () => this.showUnit('talon')], ['base', 'Base', () => this.showAsset('relay')], ['craft', 'Craft', () => this.showAsset('lander')], ['crew', 'Crew', () => this.showAsset('pilot')]].map(([id, label, go]) => ({ label, checked: s.hangarTab === id, onClick: () => { this.setState({ hangarTab: id }); go(); } })),
+      isAssetTab: (s.catalog || []).some((c) => c.cat === s.hangarTab && !c.hidden), assetList: [...(s.hangarTab === 'hawc' ? [{ id: 'striker', name: 'Striker', unit: true }, { id: 'mattock', name: 'Mattock tank', unit: true }] : []), ...(s.catalog || []).filter((c) => c.cat === s.hangarTab && !c.hidden)].map((c) => ({ name: c.name, bg: s.hangarUnit === c.id ? 'var(--color-text)' : 'transparent', color: s.hangarUnit === c.id ? 'var(--color-bg)' : 'var(--color-text)', onClick: () => (c.unit ? this.showUnit(c.id) : this.showAsset(c.id)) })),
       isHawcTab: s.hangarTab === 'hawc' && s.hangarUnit === 'striker', tearBg: s.tear ? 'var(--color-text)' : 'transparent', tearColor: s.tear ? 'var(--color-bg)' : 'var(--color-text)', tearState: s.tear ? 'On' : 'Off', toggleTear: () => { const t = !s.tear; this.setState({ tear: t }); this.engine?.hangarTeardown(t); }, isIntelTab: s.hangarTab === 'intel', canDeployFromHangar: s.hangarFrom === 'select',
       hangarBack: () => (s.hangarFrom === 'select' ? this.goSelect() : s.hangarFrom === 'war' ? this.goWar() : this.goMenu()),
       swSound: this.sw(!s.muted, () => { const m = !s.muted; this.engine?.setMuted(m); this.setState({ muted: m }); }), swVoice: this.sw(!!s.voice, () => { const v = !s.voice; this.engine?.setVoice(v); this.setState({ voice: v }); this.save({ voice: v }); }),
@@ -1042,8 +1202,9 @@ class Component extends DCLogic {
       intel: ['talon', 'stalker', 'vulture', 'boulder'].map((t) => ({ name: U[t]?.name || t, bg: s.hangarUnit === t ? 'var(--color-text)' : 'transparent', color: s.hangarUnit === t ? 'var(--color-bg)' : 'var(--color-text)', onClick: () => this.showUnit(t) })),
       anims: ANIMS.map(([label, name]) => ({ label, bg: s.anim === name ? 'var(--color-text)' : 'color-mix(in srgb, var(--color-bg) 70%, transparent)', color: s.anim === name ? 'var(--color-bg)' : 'var(--color-text)', onClick: () => { this.setState({ anim: name }); this.engine?.hangarPlay(name); } })),
       ...this.hudVals(),
+      hudOp: s.hudOn ? '1' : '0', hudZoom: String(s.hudZoom || 1),
       showClickOverlay: scr === 'mission' && !s.locked && !s.paused && !s.result && !s.lockFail,
-      lockFailNote: scr === 'mission' && s.lockFail && !s.paused && !s.result,
+      lockFailNote: scr === 'mission' && s.lockFail && !!s.lockNote && !s.paused && !s.result,
       showPause: scr === 'mission' && s.paused && !s.result && !s.overlay && !s.arming,
       resume: () => this.engine?.resume(), restart: () => this.arm(camp ? this.curL : s.selected),
       quit: () => this.leaveMission(camp ? 'war' : 'select'), quitLabel: camp ? 'Quit to war room' : 'Quit to training',

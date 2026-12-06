@@ -1,14 +1,21 @@
-import { THREE, clamp, lerp, damp, wrapAngle, rng, D2R } from './lib.js?v=23';
-import { SKIES, buildWorld, buildRelay, buildMeson, buildShield, buildDropship, buildCrates, WORLD } from './world.js?v=23';
-import { Actor, unitTemplate, makePilot, loadPilot } from './units.js?v=23';
-import { installGoals, MK } from './goals.js?v=23';
-import { installArmor } from './armor.js?v=23';
-import { AGENCIES } from './levels.js?v=23';
-import { UNITS, WEAPONS } from './levels.js?v=23';
-import { FX } from './fx.js?v=23';
-import { darkenWreck } from './assets.js?v=23';
+import { THREE, clamp, lerp, damp, wrapAngle, rng, D2R } from './lib.js?v=61';
+import { weather } from './weather.js?v=61';
+import { SKIES, buildWorld, buildRelay, buildMeson, buildShield, buildDropship, buildCrates, WORLD } from './world.js?v=61';
+import { Actor, unitTemplate, makePilot, loadPilot } from './units.js?v=61';
+import { installGoals, MK } from './goals.js?v=61';
+import { installArmor } from './armor.js?v=61';
+import { installTactics } from './tactics.js?v=61';
+import { installRivals } from './rivals.js?v=61';
+import { installWatch } from './watch.js?v=61';
+import { installFeel } from './feel.js?v=61';
+import { installSwarm } from './swarm.js?v=61';
+import { CREW, AGENCIES, threat, readSkill, rateMission } from './levels.js?v=61';
+import { UNITS, WEAPONS } from './levels.js?v=61';
+import { FX } from './fx.js?v=61';
+import { darkenWreck } from './assets.js?v=61';
 
 const V = () => new THREE.Vector3();
+const p0 = (m) => !!m.bonePos?.('Foot_L_04', new THREE.Vector3());
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _f = V(), _g = V(), _p = V();
 const UP = new THREE.Vector3(0, 1, 0);
 const fmtTime = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -72,7 +79,8 @@ export class Mission {
     this.units = []; this.structs = []; this.proj = []; this.msgs = []; this.runners = []; this.pending = [];
     this.time = 0; this.state = 'loading'; this.view = opts.view || 'tp';
     this.stats = { kills: 0, shots: 0, hits: 0, stolen: 0 };
-    this.diff = { Recruit: 0.6, Veteran: 1, Ace: 1.45 }[opts.difficulty] ?? 1;
+    this.adapt = threat(opts.level, readSkill().r);
+    this.diff = ({ Recruit: 0.6, Veteran: 1, Ace: 1.45 }[opts.difficulty] ?? 1) * this.adapt;
     this.shake = 0; this.R = rng(L.seed * 7 + 1);
     this.markers = new Markers(engine.dom.layer);
     this.aim = { point: V(), unit: null, struct: null, dist: 0 };
@@ -93,7 +101,8 @@ export class Mission {
       this.envs = [mk(0.85), mk(0.32), mk(0.07)]; pm.dispose();
     }
     this.fx = new FX(this.scene, H);
-    const types = new Set(['striker']);
+    const PV = this.pv = UNITS[this.opts.vehicle]?.tank ? this.opts.vehicle : 'striker';
+    const types = new Set(['striker', PV]);
     for (const w of L.waves || []) for (const g of w) types.add(g[0]);
     for (const g of lay.guards || []) types.add(g[0]);
     for (const g of L.reinforce?.group || []) types.add(g[0]);
@@ -102,13 +111,13 @@ export class Mission {
     await Promise.all([...types].map(async (t) => { this.tpls[t] = await unitTemplate(t); }));
     this.colliders = [...this.world.colliders];
     if (lay.relay) {
-      const g = buildRelay(); g.position.set(lay.relay[0], H(lay.relay[0], lay.relay[1]), lay.relay[1]); this.scene.add(g);
+      const g = buildRelay(); g.position.set(lay.relay[0], H(lay.relay[0], lay.relay[1]), lay.relay[1]); this.scene.add(g); weather(g, { base: g.position, foot: 2.4 });
       this.relay = { kind: 'relay', obj: g, hp: 3000, maxHp: 3000, r: 12, h: 40, alive: true, faction: 'union', name: 'Relay', pos: g.position };
       this.structs.push(this.relay); this.colliders.push({ x: g.position.x + 1, z: g.position.z + 2, r: 13 });
       const cr = await buildCrates(6, this.R); cr.position.set(g.position.x - 6, g.position.y + 0.6, g.position.z - 12); this.scene.add(cr);
     }
     for (const [x, z] of lay.mesons || []) {
-      const g = buildMeson(); g.position.set(x, H(x, z), z); this.scene.add(g);
+      const g = buildMeson(); g.position.set(x, H(x, z), z); this.scene.add(g); weather(g, { base: g.position, foot: 2.4 });
       this.structs.push({ kind: 'meson', obj: g, hp: 1500, maxHp: 1500, r: 7.5, h: 26, alive: true, faction: 'darken', name: 'Meson tower', pos: g.position });
       this.colliders.push({ x, z, r: 8 });
     }
@@ -129,11 +138,12 @@ export class Mission {
     }
     const P = this.player = { mode: 'hawc', yaw: 0, pitch: -0.06, heat: 0, fuel: 100, ammo: 24, acCd: 0, mslCd: 0, arm: 0, lockT: 0, lockTarget: null, locked: false,
       gashr: 5, hp: 100, hurtT: 0, rifleCd: 0, footPos: V(), footVel: V(), footVy: 0, footAir: false, vf: 0, vs: 0, shutT: 0, compromised: false };
-    const m = this.spawn('striker', lay.start[0], lay.start[1], { faction: 'player', livery: this.opts.livery });
+    const m = this.spawn(PV, lay.start[0], lay.start[1], { faction: 'player', livery: this.opts.livery });
     const look = lay.mesons ? lay.mesons.reduce((s, q) => [s[0] + q[0] / lay.mesons.length, s[1] + q[1] / lay.mesons.length], [0, 0]) : lay.road ? lay.road[2] : !lay.spawnArc ? [lay.relay?.[0] ?? 0, lay.relay?.[1] ?? 0] : (() => { const az = ((lay.spawnArc[0] + lay.spawnArc[1]) / 2) * D2R; return [Math.sin(az) * 300, -Math.cos(az) * 300]; })();
     m.yaw = Math.atan2(look[0] - m.pos.x, look[1] - m.pos.z); P.yaw = m.yaw; P.mech = m;
     m.oneShot('a3StartupSequence', 0.9, 0);
-    await loadPilot(); this.pilotFig = makePilot(0xdad6cd, new THREE.Color(AGENCIES[L.side]?.color || '#5980a6').getHex()); this.pilotFig.root.visible = false; this.scene.add(this.pilotFig.root);
+    await loadPilot(); this.pilotFig = makePilot(0xdad6cd, new THREE.Color(AGENCIES[L.side]?.color || '#5980a6').getHex()); this.pilotFig.root.visible = false; this.scene.add(this.pilotFig.root); this.spawnCrew();
+    if (this.world.crossing) this.later(10, () => this.msg('A rille cuts the field. Two bridges cross it and the floor is loose sand. Take a bridge, jump the gap, or drop a bridge behind you.', 9, true));
     this.lamp = new THREE.SpotLight(0xe6eeff, 0, 230, 0.42, 0.55, 2); this.scene.add(this.lamp, this.lamp.target);
     this.fill = new THREE.PointLight(0xc9d6ff, 0, 60, 2); this.scene.add(this.fill);
     for (const [t, role, [x, z]] of lay.guards || []) { const u = this.spawn(t, x, z, { role, home: [x, z] }); u.yaw = this.R() * 6.28; }
@@ -142,9 +152,10 @@ export class Mission {
     this.state = 'intro'; this.introT = 2.6; if (this.view !== 'fp') this.view = 'tp';
     this.msg(`${L.site.toUpperCase()} · ${L.lat.toFixed(1)}°, ${L.lon.toFixed(1)}°E`, 5);
     if (L.tips) {
-      this.later(3, () => this.msg('WASD to walk · Shift to run · Space for jump jets', 8));
-      this.later(9, () => this.msg('Left mouse: autocannon · Right mouse: missiles. Keep the reticle on a target to lock.', 9));
-      this.later(17, () => this.msg('V switches between chase view and cockpit · E leaves the cockpit', 8));
+      const tk = () => !!this.player.mech?.def.tank;
+      this.later(3, () => this.msg(tk() ? 'W and S drive · A and D turn the hull · Shift for full speed' : 'WASD to walk · Shift to run · Space for jump jets', 8));
+      this.later(9, () => this.msg(tk() ? 'The mouse turns the turret. Left mouse fires the main gun where the barrel points; right mouse fires guided rounds.' : 'Left mouse: autocannon · Right mouse: missiles. Keep the reticle on a target to lock.', 9));
+      this.later(17, () => this.msg(tk() ? 'V switches between chase view and the gunner sight · E leaves the tank' : 'V switches between chase view and cockpit · E leaves the cockpit', 8));
     }
     if (L.type === 'hijack') {
       this.later(3, () => this.msg('The IFF shield absorbs Union fire. Leave the Striker [E] and close on the Talon on foot.', 10));
@@ -154,11 +165,21 @@ export class Mission {
   }
 
   later(t, f) { this.pending.push({ t: this.time + t, f }); }
-  msg(text, life = 6, voice = false) { this.msgs.push({ text, t: this.time, life }); if (this.msgs.length > 4) this.msgs.shift(); if (voice) { this.e.sfx.radio(); this.e.say(text, { who: 'command' }); } }
+  speaker(text, voice, who) {
+    const C = CREW[this.L.side] || CREW.nasa;
+    if (!who) who = /^Ares Ring:/.test(text) ? 'ring' : /\bdock\b/i.test(text) ? 'dock' : /^(Armour|Last power cell|Power cells empty|Dark out here)/.test(text) ? 'sys' : voice ? 'command' : '';
+    if (who === 'ring') text = text.replace(/^Ares Ring:\s*/, '');
+    const S = { command: [C.command, 'Command · ' + C.base], dock: [C.dock, 'Cell dock'], ring: ['Fire control', 'Ares Ring'], sys: ['Onboard', 'Systems'] };
+    if (!S[who]) return { text };
+    const [name, role] = S[who];
+    return { text, name, role, init: who === 'sys' ? 'SYS' : name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() };
+  }
+  msg(text, life = 6, voice = false, who) { const sp = this.speaker(text, voice, who); text = sp.text; this.msgs.push({ text, t: this.time, life, name: sp.name, role: sp.role, init: sp.init }); if (this.msgs.length > 4) this.msgs.shift(); if (voice) { this.e.sfx.radio(); this.e.say(text, { who: 'command' }); } }
 
   spawn(type, x, z, o = {}) {
     const u = new Actor(type, this.tpls[type], { faction: o.faction || 'darken', livery: o.livery });
     u.pos.set(x, this.H(x, z), z); u.role = o.role || 'rush'; u.home = o.home || [x, z];
+    if (u.faction !== 'player') { u.hp = u.maxHp = Math.round(u.def.hp * (0.8 + 0.2 * this.adapt)); if (this.adapt < 0.75 && u.role === 'flank') u.role = 'rush'; }
     if (u.def.tank || u.def.hover) u.root.rotation.order = 'YXZ';
     this.scene.add(u.root); this.units.push(u); return u;
   }
@@ -194,6 +215,7 @@ export class Mission {
     if (this.player.mode === 'hawc') this.player.mech.update(dt);
     this.updateProjectiles(dt);
     this.updateRunners(dt);
+    this.updateCrew(dt);
     this.updateStructs(dt);
     if (this.state === 'play') { this.updateObjective(dt); this.updateSupport(dt, inp); this.updatePower(dt); this.updateDock(dt); this.updateHeritage(); }
     this.updateCrates(dt); this.updateWrecks(dt);
@@ -222,12 +244,14 @@ export class Mission {
     else if (t >= 60 && t < 78) { const u = t - 60; h = 0.85 * u * u; thr = 1; }
     else if (t >= 78 && t < 120) h = 1e4;
     else if (t >= 120 && t < 142) { const u = (t - 120) / 22; h = 280 * (1 - u) * (1 - u); thr = 0.4 + 0.6 * (1 - u) + (u > 0.75 ? 0.4 : 0); }
-    if (t >= 60 && t < 60 + dt + 0.001 && !L.saidUp) { L.saidUp = true; L.trips++; this.msg(`Ore lander lifting off, load ${L.trips} bound for orbit`, 4); }
+    if (t >= 60 && t < 60 + dt + 0.001 && !L.saidUp) { L.saidUp = true; L.trips++; this.msg(`Ore lander lifting off, load ${L.trips} bound for orbit. Not a threat.`, 5); }
     if (t < 60) L.saidUp = false;
     if (t >= 141 && !L.saidDown) { L.saidDown = true; this.msg('Ore lander down on the pad', 3); } if (t < 141) L.saidDown = false;
     L.obj.visible = h < 1e3; L.obj.position.y = L.y0 + Math.min(h, 1e3); L.obj.rotation.z = h > 20 && t < 100 ? Math.min(0.25, (h - 20) / 600) : 0;
     L.col.r = h > 3 ? 0 : 10;
-    L.fl.visible = thr > 0.01 && L.obj.visible; L.fl.scale.set(1, 0.4 + thr * (0.8 + Math.random() * 0.25), 1); L.pl.intensity = thr * 9000;
+    L.fl.visible = thr > 0.01 && L.obj.visible; L.fl.scale.set(0.55, 0.4 + thr * (0.8 + Math.random() * 0.25), 0.55); L.pl.intensity = thr * 3500;
+    if (t >= 120 && thr > 0.3 && h > 25 && !L.told) { L.told = true; this.msg('Ore lander on approach to the pad. Not a threat.', 5); }
+    if (h < 2) L.told = false;
     if (thr > 0.2 && h < 25 && Math.random() < 0.7) this.fx.smoke(_c.set(L.x + (Math.random() - 0.5) * 14, L.y0 + 0.5, L.z + (Math.random() - 0.5) * 14), 1, 0.35, 6, 1.5);
     if (thr > 0.5) this.shake = Math.max(this.shake, 0.12 * thr * clamp(1 - _c.set(L.x, L.y0, L.z).distanceTo(this.camera.position) / 160, 0, 1));
   }
@@ -256,7 +280,7 @@ export class Mission {
     for (const mt of this.pilotFig?.nightMats || []) mt.emissiveIntensity = 0.15 + 1.6 * n;
     const F = this.fill; F.visible = n > 0.02;
     if (F.visible && this.camDir) {
-      if (P.mode === 'hawc') { const h = P.mech.height; F.position.copy(P.mech.pos).setY(P.mech.pos.y + h * 0.85).addScaledVector(this.camDir, -h * 1.1); F.intensity = n * 1.5 * h * h; F.distance = h * 6; }
+      if (P.mode === 'hawc') { const h = P.mech.height; F.position.copy(P.mech.pos).setY(P.mech.pos.y + h * 0.85).addScaledVector(this.camDir, -h * 1.1); F.intensity = n * 1.5 * h * h * (P.mech.def.tank ? 0.5 : 1); F.distance = h * 6; }
       else { F.position.copy(P.footPos).setY(P.footPos.y + 1.9).addScaledVector(this.camDir, -1.8); F.intensity = n * 4; F.distance = 14; }
     }
     if (!L.visible || !this.camDir) return;
@@ -271,7 +295,8 @@ export class Mission {
     const P = this.player;
     const sens = 0.0021 * (this.opts.sens || 1);
     const kt = (inp.keys.has('ArrowLeft') ? 1 : 0) - (inp.keys.has('ArrowRight') ? 1 : 0);
-    P.yaw = wrapAngle(P.yaw - inp.dx * sens + kt * 1.6 * dt);
+    const edge = inp.stick ? (inp.ax || 0) : 0;
+    P.yaw = wrapAngle(P.yaw - inp.dx * sens - edge * Math.abs(edge) * 2.4 * (this.opts.sens || 1) * dt + kt * 1.6 * dt);
     P.pitch = clamp(P.pitch - inp.dy * sens * (this.opts.invertY ? -1 : 1), -0.75, 0.6);
     if (inp.pressed.has('KeyV')) { this.view = this.view === 'tp' ? 'fp' : 'tp'; this.cine = null; this.e.emit('view', this.view); }
     if (P.mode === 'hawc') this.updateHawc(dt, inp); else this.updateFoot(dt, inp);
@@ -291,15 +316,33 @@ export class Mission {
     const run = (k.has('ShiftLeft') || k.has('ShiftRight')) && W;
     const busy = shut || m.lockAnim > 0;
     const f = busy ? 0 : (W ? 1 : 0) - (S ? 1 : 0), s = busy ? 0 : (D ? 1 : 0) - (A ? 1 : 0);
-    const limp = m.hp / m.maxHp < 0.15 ? 0.62 : 1, tf = (f > 0 ? (run ? 12 : 6.5) : f < 0 ? -2.6 : 0) * limp;
-    P.vf = damp(P.vf, tf, run ? 1.5 : 2.6, dt); P.vs = damp(P.vs, s * 3.2, 3, dt);
-    const dy = wrapAngle(P.yaw - m.yaw), tr = busy ? 0 : Math.abs(P.vf) > 8 ? 4.5 : 7;
-    const turn = clamp(dy, -tr * dt, tr * dt); m.yaw += turn;
+    const limp = m.hp / m.maxHp < 0.15 ? 0.62 : 1, tf = (f > 0 ? (run ? 17 : 7.5) : f < 0 ? -3.4 : 0) * limp;
+    const T = !!m.def.tank;
+    const soil = m.airborne ? 0 : (this.world.crossing?.soilAt(m.pos.x, m.pos.z) || 0), bog = 1 - soil * (T ? 0.68 : 0.45); this.soilFx(m, soil, T);
+    if (T) { P.vf = damp(P.vf, (f > 0 ? (run ? 12.5 : 8) : f < 0 ? -5 : 0) * limp * bog, f === 0 ? 4.2 : 3, dt); P.vs = 0; }
+    else { P.vf = damp(P.vf, tf * bog, f === 0 ? 7 : run ? 3.2 : 5, dt); P.vs = damp(P.vs, s * 5.5 * bog, s === 0 ? 8 : 6, dt); }
+    const dy = wrapAngle(P.yaw - m.yaw), tr = busy ? 0 : Math.abs(P.vf) > 8 ? 5.5 : 8;
+    // Tank: A/D slew the hull on its tracks; the mouse only turns the turret.
+    const turn = T ? -s * (busy ? 0 : Math.abs(P.vf) > 6 ? 0.85 : 1.3) * dt : clamp(dy, -tr * dt, tr * dt); m.yaw += turn;
     const fwd = m.forward(_a), right = _b.set(-fwd.z, 0, fwd.x);
-    m.pos.addScaledVector(fwd, P.vf * dt).addScaledVector(right, P.vs * dt);
+    // Third person: W/S/A/D move along the camera's heading, so the HAWC always goes where the view points; the hull then swings round to match.
+    if (T) m.pos.addScaledVector(fwd, P.vf * dt);
+    else { const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw); m.pos.x += (sy * P.vf - cy * P.vs) * dt; m.pos.z += (cy * P.vf + sy * P.vs) * dt; }
+    // Dodge: double-tap A, D or S fires the foot jets for a hard sideways or backward burst
+    P.dodgeCd = (P.dodgeCd || 0) - dt; P.tapT = P.tapT || {};
+    if (!T && !busy) for (const [key, sx, sz] of [['KeyA', -1, 0], ['KeyD', 1, 0], ['KeyS', 0, -1]]) if (inp.pressed.has(key)) {
+      if (this.time - (P.tapT[key] ?? -9) < 0.28 && P.dodgeCd <= 0 && P.fuel > 14) {
+        P.dodgeCd = 1.3; P.dodgeT = 0.42; P.dodgeDir = [sx, sz]; P.fuel -= 14; P.heat += 6; m.vy = Math.max(m.vy || 0, 2.4); m.airborne = true; sfx.jet(); this.shake += 0.15;
+        for (const b of ['Foot_L_04', 'Foot_R_09']) { const p = m.bonePos?.(b, _c); if (p) { this.fx.jet(p); this.fx.dust(p, 6, 3, 3.5, 0.35); } }
+        if (!p0(m)) this.fx.dust(_c.set(m.pos.x, m.pos.y, m.pos.z), 10, 4, 4, 0.35);
+      }
+      P.tapT[key] = this.time;
+    }
+    if (P.dodgeT > 0) { const v = 19 * (P.dodgeT / 0.42); P.dodgeT -= dt; m.pos.addScaledVector(right, P.dodgeDir[0] * v * dt).addScaledVector(fwd, P.dodgeDir[1] * v * dt); }
     this.collide(m.pos, m.radius, m);
     const g = H(m.pos.x, m.pos.z);
-    const jets = k.has('Space') && P.fuel > 1 && !busy;
+    if (!T && !busy && inp.pressed.has('Space') && !m.airborne && P.fuel > 8) { m.vy = 6.2; m.airborne = true; P.fuel -= 8; this.fx.dust(_c.set(m.pos.x, g, m.pos.z), 10, 4, 4, 0.35); sfx.jet(); }
+    const jets = !T && k.has('Space') && P.fuel > 1 && !busy;
     if (jets) {
       m.vy = Math.min(m.vy + 9.5 * dt, 9); P.fuel -= 30 * dt; P.heat += 7 * dt; m.airborne = true;
       if (Math.random() < 0.8) { for (const b of ['Foot_L_04', 'Foot_R_09']) { const p = m.bonePos(b, _c); if (p) this.fx.jet(p); } }
@@ -313,13 +356,22 @@ export class Mission {
         m.pos.y = g; m.vy = 0; m.airborne = false;
       }
     } else m.pos.y = g;
+    if (T) {
+      const n = this.world.normalAt(m.pos.x, m.pos.z, _d); m.root.rotation.order = 'YXZ';
+      m.root.rotation.set(Math.atan2(n.dot(fwd), n.y), m.yaw, Math.atan2(n.dot(right), n.y));
+      if (Math.abs(P.vf) > 2.5 && Math.random() < 0.45) for (const sd of [-1.5, 1.5]) this.fx.dust(_c.set(m.pos.x, g, m.pos.z).addScaledVector(right, sd).addScaledVector(fwd, -3.6), 1, 2.4, 2.6, 0.22);
+      P.gunErr = m.aimTurret(wrapAngle(P.yaw - m.yaw), dt, 1.7);
+      if (Math.abs(turn) > 0.004 && Math.abs(P.vf) < 2 && Math.random() < 0.5) for (const sd of [-1.7, 1.7]) this.fx.dust(_c.set(m.pos.x, g, m.pos.z).addScaledVector(right, sd).addScaledVector(fwd, (Math.random() - 0.5) * 6), 1, 1.6, 2.4, 0.2);
+    }
     m.animate(P.vf, P.vs, Math.abs(turn) > 0.004 && Math.abs(P.vf) < 0.5);
     if (m.stepped()) { const p = _c.set(m.pos.x, g, m.pos.z).addScaledVector(right, (m.phase > 0.5 ? 1 : -1) * 1.2); this.fx.dust(p, 5, 1.6, 2.6, 0.28); sfx.step(null, run ? 1.1 : 0.8); this.stepBob = run ? 0.35 : 0.22; this.shake += this.view === 'fp' ? 0.07 : 0.03; }
     P.heat = Math.max(0, P.heat - (shut ? 34 : 15) * dt);
     if (P.heat >= 100 && !shut) { P.heat = 100; P.shutT = 3.4; m.oneShot('a2ShutdownOverheat', 1); sfx.alarm(); this.msg('Heat critical. Reactor shut down.', 4); }
     // lock
     const tgt = this.aim.unit && this.aim.unit.faction === 'darken' && this.aim.unit.piloted ? this.aim.unit : (this.aim.struct && this.aim.struct.faction === 'darken' ? this.aim.struct : null);
-    if (tgt && this.aim.dist < 400) { if (P.lockTarget === tgt) P.lockT += dt; else { P.lockTarget = tgt; P.lockT = 0; } }
+    // Seeker: no need to hold the reticle on it. The nearest hostile inside a 30° cone ahead is acquired on its own.
+    const seek = tgt && this.aim.dist < 700 ? tgt : this.seekTarget(P.lockTarget);
+    if (seek) { if (P.lockTarget === seek) P.lockT = Math.min(P.lockT + dt, MK.lock[this.mk.msl - 1] + 1); else { P.lockTarget = seek; P.lockT = 0; } }
     else { P.lockT -= dt * 1.2; if (P.lockT <= 0) { P.lockT = 0; P.lockTarget = null; } }
     if (P.lockTarget && !P.lockTarget.alive) { P.lockTarget = null; P.lockT = 0; }
     const was = P.locked; P.locked = !!P.lockTarget && P.lockT > MK.lock[this.mk.msl - 1]; if (P.locked && !was) sfx.lock();
@@ -327,22 +379,26 @@ export class Mission {
     P.acCd -= dt; P.mslCd -= dt;
     if (inp.lmb && !busy && P.rounds <= 0 && inp.pressed.has('lmb')) this.msg('Autocannon dry. Ammo crates refill it.', 2);
     if (inp.lmb && P.acCd <= 0 && !busy && P.rounds > 0) {
-      P.acCd = MK.acCd[this.mk.ac - 1]; P.heat += 2.3; P.rounds--;
+      P.acCd = T ? 1.5 : MK.acCd[this.mk.ac - 1]; P.heat += T ? 6 : 2.3; P.rounds -= T ? 20 : 1;
       const bone = (P.arm ^= 1) ? 'LowerArm_L_014' : 'LowerArm_R_017';
-      const mz = (m.bonePos(bone, _c) || _c.copy(m.pos).setY(m.pos.y + 4.4)).addScaledVector(fwd, 2.3);
-      const dir = _d.subVectors(this.aim.point, mz).normalize();
+      const mz = T ? (m.muzzle(_c) || _c.set(m.pos.x + Math.sin(P.yaw) * 5.4, m.pos.y + m.height * 0.78, m.pos.z + Math.cos(P.yaw) * 5.4)) : (m.bonePos(bone, _c) || _c.copy(m.pos).setY(m.pos.y + 4.4)).addScaledVector(fwd, 2.3);
+      const ng = this.lineOfFire(mz, this.aim.point), dir = _d.subVectors(this.aim.point, mz).normalize();
+      // The shell leaves along the barrel, so a turret still slewing misses to that side
+      if (T && m.turret) { const ty = m.yaw + m.turretYaw, hd = Math.hypot(dir.x, dir.z); dir.set(Math.sin(ty) * hd, dir.y, Math.cos(ty) * hd).normalize(); }
       dir.x += (Math.random() - 0.5) * 0.008; dir.y += (Math.random() - 0.5) * 0.008; dir.z += (Math.random() - 0.5) * 0.008; dir.normalize();
-      this.fire({ owner: 'player', faction: this.playerFaction(), pos: mz, dir, speed: 340, dmg: MK.acDmg[this.mk.ac - 1], color: 0xffd6a0, w: 0.22, len: 7, life: 1.7 });
-      this.fx.muzzle(mz, dir, 1.1); sfx.cannon(); this.stats.shots++; this.shake += 0.025;
+      if (T) this.fire({ owner: 'player', faction: this.playerFaction(), pos: mz, dir, noGround: ng, speed: 280, dmg: MK.acDmg[this.mk.ac - 1] * 5, color: 0xffc080, w: 0.45, len: 9, life: 2.2, splash: 7 });
+      else this.fire({ owner: 'player', faction: this.playerFaction(), pos: mz, dir, noGround: ng, speed: 340, dmg: MK.acDmg[this.mk.ac - 1], color: 0xffd6a0, w: 0.22, len: 7, life: 1.7 });
+      this.fx.muzzle(mz, dir, T ? 2.4 : 1.1); if (T) sfx.shell(); else sfx.cannon(); m.kick = Math.min(1.5, (m.kick || 0) + (T ? 1.2 : 0.22)); this.stats.shots++; this.shake += T ? 0.18 : 0.025;
+      if (T) this.fx.dust(_e.set(m.pos.x, m.pos.y, m.pos.z), 10, 6, 4, 0.35);
       if (this.disguised()) this.compromise();
     }
     const salvo = Math.min(P.ammo, MK.salvo[this.mk.msl - 1]);
     if (inp.rmb && P.mslCd <= 0 && salvo >= 2 && !busy) {
-      P.mslCd = 3.4; P.ammo -= salvo; P.heat += 9; const target = P.locked ? P.lockTarget : null; const ap = this.aim.point.clone();
+      P.mslCd = 3.4; P.ammo -= salvo; P.heat += 9; const target = P.lockTarget || this.seekTarget(null); const ap = this.aim.point.clone();
       for (let i = 0; i < salvo; i++) this.later(i * 0.08, () => {
         const sp = m.bonePos(i % 2 ? 'Shoulder_L_012' : 'Shoulder_R_015', _c) || _c.copy(m.pos).setY(m.pos.y + 6);
         sp.y += 1.1; const f2 = m.forward(_e); const dir = _d.copy(f2).multiplyScalar(0.8).add(UP).normalize();
-        this.missile({ owner: 'player', faction: this.playerFaction(), pos: sp, dir, target, point: ap, dmg: MK.mslDmg[this.mk.msl - 1], splash: 7 });
+        this.missile({ owner: 'player', faction: this.playerFaction(), pos: sp, dir, target, point: ap, dmg: MK.mslDmg[this.mk.msl - 1], splash: 7, cruise: !!target, turn: 4.6, life: 10 });
         sfx.missile();
       });
       this.stats.shots += salvo;
@@ -350,7 +406,7 @@ export class Mission {
     } else if (inp.rmb && salvo < 2 && inp.pressed.has('rmb')) this.msg('Missile pods empty', 2);
     // exit
     P.prompt = null;
-    if ((!busy || P.noPower) && !m.airborne && Math.abs(P.vf) < 1.2) P.prompt = { key: 'E', text: 'Leave the cockpit' };
+    if ((!busy || P.noPower) && !m.airborne && Math.abs(P.vf) < 1.2) P.prompt = { key: 'E', text: T ? 'Leave the tank' : 'Leave the cockpit' };
     if (inp.pressed.has('KeyE') && P.prompt) this.exitHawc();
   }
 
@@ -393,7 +449,7 @@ export class Mission {
     const run = k.has('ShiftLeft') || k.has('ShiftRight');
     const fwd = _a.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)), right = _b.set(-fwd.z, 0, fwd.x);
     const want = _c.set(0, 0, 0).addScaledVector(fwd, (W ? 1 : 0) - (S ? 1 : 0)).addScaledVector(right, (D ? 1 : 0) - (A ? 1 : 0));
-    if (want.lengthSq() > 0) want.normalize().multiplyScalar(run ? 7.5 : 4.2);
+    if (want.lengthSq() > 0) want.normalize().multiplyScalar((run ? 9 : 4.6) * (1 - 0.3 * (P.footAir ? 0 : (this.world.crossing?.soilAt(P.footPos.x, P.footPos.z) || 0))));
     const kk = P.footAir ? 0.8 : 9;
     P.footVel.x = damp(P.footVel.x, want.x, kk, dt); P.footVel.z = damp(P.footVel.z, want.z, kk, dt);
     P.footPos.x += P.footVel.x * dt; P.footPos.z += P.footVel.z * dt;
@@ -438,10 +494,10 @@ export class Mission {
   gashrTarget() {
     const a = this.aim.unit, P = this.player;
     if (a && a.alive && a.piloted && a.faction === 'darken') return a;
-    let best = null, bestA = 0.24;
+    let best = null, bestA = 0.42;
     for (const u of this.units) {
       if (!u.alive || !u.piloted || u.faction !== 'darken') continue;
-      if (u.pos.distanceTo(P.footPos) > 60) continue;
+      if (u.pos.distanceTo(P.footPos) > 95) continue;
       u.center(_g).sub(this.camera.position).normalize();
       const ang = Math.acos(clamp(_g.dot(this.camDir), -1, 1));
       if (ang < bestA) { bestA = ang; best = u; }
@@ -466,11 +522,13 @@ export class Mission {
     }
     const P = this.player, pp = this.focus();
     const dPlayer = Math.hypot(u.pos.x - pp.x, u.pos.z - pp.z);
-    const detect = P.mode === 'hawc' ? 230 : 75;
+    const detect = (P.mode === 'hawc' ? 230 : 75) * (this.screenK ? this.screenK(pp) : 1);
     u.aggro -= dt;
     let tgt = null; const tpos = _p;
     if (this.state === 'play' && !this.disguised() && (dPlayer < detect || u.aggro > 0)) { tgt = 'player'; if (P.mode === 'hawc') P.mech.center(tpos); else tpos.copy(P.footPos).setY(P.footPos.y + 1.1); }
     else if (this.state === 'play' && !['sentry', 'anchor', 'patrol', 'escort'].includes(u.role)) { const gt = this.guardTarget(u); if (gt) { tgt = 'relay'; tpos.copy(gt.pos).setY(gt.pos.y + Math.min(8, gt.h * 0.5)); } }
+    const wg = this.wing;
+    if (this.state === 'play' && wg && wg.alive && u.faction === 'darken') { const dw = Math.hypot(wg.pos.x - u.pos.x, wg.pos.z - u.pos.z); if (dw < 200 && (!tgt || (tgt === 'player' && dw < dPlayer * 0.7))) { tgt = 'wing'; wg.center(tpos); } }
     const range = { rush: 55, flank: 85, snipe: 200, anchor: 70, sentry: 65, patrol: 95 }[u.role] || 60;
     const goal = _c;
     let mvx = 0, mvz = 0;
@@ -480,7 +538,7 @@ export class Mission {
       u.strafeT -= dt; if (u.strafeT <= 0) { u.strafeT = 3 + this.R() * 4; u.strafeDir *= -1; }
       if (d > range * 1.15) { mvx = tx / d; mvz = tz / d; }
       else if (d < range * 0.6) { mvx = -tx / d * 0.7; mvz = -tz / d * 0.7; }
-      else { const sf = u.role === 'flank' ? 0.9 : 0.5; mvx = -tz / d * u.strafeDir * sf; mvz = tx / d * u.strafeDir * sf; }
+      else { const sf = u.role === 'flank' ? 0.9 : this.adapt < 0.7 ? 0.15 : 0.5; mvx = -tz / d * u.strafeDir * sf; mvz = tx / d * u.strafeDir * sf; }
     } else {
       const patrol = u.role === 'patrol' || u.role === 'sentry';
       const a = u.t * (u.role === 'patrol' ? 0.09 : 0.05) + u.home[0];
@@ -493,7 +551,7 @@ export class Mission {
       const dx = u.pos.x - o.pos.x, dz = u.pos.z - o.pos.z, d2 = dx * dx + dz * dz, rr = (u.radius + o.radius + 6) ** 2;
       if (d2 < rr && d2 > 0.01) { const d = Math.sqrt(d2), f = (1 - d / Math.sqrt(rr)) * 1.2; mvx += dx / d * f; mvz += dz / d * f; }
     }
-    const spd = u.def.speed * (tgt ? 1 : 0.6);
+    const spd = u.def.speed * (tgt ? 1 : 0.6) * (u.def.hover ? 1 : 1 - (this.world.crossing?.soilAt(u.pos.x, u.pos.z) || 0) * (u.def.tank ? 0.68 : 0.45));
     u.vel.x = damp(u.vel.x, mvx * spd, 1.6, dt); u.vel.z = damp(u.vel.z, mvz * spd, 1.6, dt);
     u.pos.x += u.vel.x * dt; u.pos.z += u.vel.z * dt;
     this.collide(u.pos, u.radius, u);
@@ -513,7 +571,12 @@ export class Mission {
     } else if (u.def.tank) {
       u.pos.y = g; const n = this.world.normalAt(u.pos.x, u.pos.z, _d);
       u.root.rotation.set(Math.atan2(n.dot(fwd), n.y), u.yaw, -Math.atan2(n.dot(lx), n.y));
+      if (u.turret) u.aimTurret(tgt && dTgt < u.def.range * 1.3 ? wrapAngle(Math.atan2(tpos.x - u.pos.x, tpos.z - u.pos.z) - u.yaw) : 0, dt, 1.1);
       if (sp2 > 1.5 && Math.random() < 0.25) this.fx.dust(_c.copy(u.pos).addScaledVector(fwd, -4), 1, 2, 2.5, 0.22);
+    } else if (u.legs) {
+      u.pos.y = g; u.animate(u.vel.dot(fwd), -u.vel.dot(lx), false);
+      if (tgt) u.aimPitch = Math.atan2(tpos.y + 3 - (u.pos.y + 6), Math.max(1, dTgt));
+      if (u.stepped()) { this.fx.dust(_c.set(u.pos.x, g, u.pos.z), 4, 2, 3, 0.3); this.e.sfx.step(dPlayer, 1.2); if (dPlayer < 50) this.shake += 0.04; }
     } else if (u.def.gait) {
       const w = Math.min(1, sp2 / 2);
       u.pos.y = g + Math.abs(Math.sin(u.t * 3)) * 0.3 * w; u.model.rotation.z = Math.sin(u.t * 3) * 0.035 * w;
@@ -533,27 +596,38 @@ export class Mission {
     if (tgt === 'player' && this.player.mode === 'foot' && dPlayer < 28 && !u.def.hover) return;
     const toT = _b.subVectors(tpos, u.pos).setY(0).normalize();
     if (fwd.dot(toT) < 0.8 && !u.def.hover) return;
+    // Reaction time: green crews take a moment to find you before they open up.
+    if (u.seenT == null) u.seenT = this.time;
+    if (this.time - u.seenT < 1.4 / this.adapt - 1) return;
     u.fireCd -= dt;
     const shoot = () => {
       let mz;
       if (u.def.rig) mz = (u.bonePos((u.side ^= 1) ? 'LowerArm_L_014' : 'LowerArm_R_017', _c) || _c.copy(u.pos).setY(u.pos.y + 4)).addScaledVector(fwd, 2.2);
-      else mz = _c.copy(u.pos).setY(u.pos.y + u.height * (u.def.tank ? 0.75 : 0.62)).addScaledVector(fwd, u.radius * (u.def.tank ? 1.3 : 0.9));
+      else mz = (u.muzzle && u.muzzle(_c)) || _c.copy(u.pos).setY(u.pos.y + u.height * (u.def.tank ? 0.75 : 0.62)).addScaledVector(fwd, u.radius * (u.def.tank ? 1.3 : 0.9));
       const tp = _e.copy(tpos);
       const flight = tp.distanceTo(mz) / W.speed;
       if (tgt === 'player') { const P = this.player; const v = P.mode === 'hawc' ? _f.set(P.vf * Math.sin(P.mech.yaw) + P.vs * -Math.cos(P.mech.yaw), 0, P.vf * Math.cos(P.mech.yaw) + P.vs * Math.sin(P.mech.yaw)) : P.footVel; tp.addScaledVector(v, flight * 0.6); }
       const sp = W.spread * (1 + tp.distanceTo(mz) / 160) * (this.player.mode === 'foot' && tgt === 'player' ? 3.6 : 1) / Math.sqrt(this.diff);
       const dir = _d.subVectors(tp, mz).normalize(); dir.x += (Math.random() - 0.5) * sp * 2; dir.y += (Math.random() - 0.5) * sp * 2; dir.z += (Math.random() - 0.5) * sp * 2; dir.normalize();
-      this.fire({ owner: 'enemy', faction: 'darken', pos: mz, dir, speed: W.speed, dmg: W.dmg, color: W.color, w: W.w, len: W.len, life: u.def.range / W.speed * 1.5, splash: W.splash });
-      this.fx.muzzle(mz, dir, W.splash ? 2 : 1);
-      if (W.splash) this.e.sfx.cannon(dPlayer); else this.e.sfx.bolt(dPlayer);
+      this.fire({ owner: 'enemy', faction: 'darken', pos: mz, dir, speed: W.speed, dmg: W.dmg, color: W.color, w: W.w, len: W.len, life: u.def.range / W.speed * 1.5, splash: W.splash, beam: W.beam });
+      this.fx.muzzle(mz, dir, W.splash ? 2 : 1); u.kick = Math.min(1.5, (u.kick || 0) + (W.splash ? 1 : 0.3));
+      if (W.splash) this.e.sfx.shell(dPlayer); else if (W.beam) this.e.sfx.bolt(dPlayer); else this.e.sfx.cannon(dPlayer);
     };
     if (u.burst > 0) { u.burstT -= dt; if (u.burstT <= 0) { shoot(); u.burst--; u.burstT = W.gap || 0.1; } }
-    else if (u.fireCd <= 0) { u.burst = W.n; u.burstT = 0; u.fireCd = W.cd * (0.85 + this.R() * 0.5); }
+    else if (u.fireCd <= 0) {
+      if (W.charge && !u.charged) {
+        // Telegraph: the breech glows and whines before a shell, so the player can move
+        if (!(u.chargeT > 0)) { u.chargeT = W.charge; this.e.sfx.charge(dPlayer, W.charge); }
+        u.chargeT -= dt; const q = _c.copy(u.pos).setY(u.pos.y + u.height * 0.75).addScaledVector(fwd, u.radius * 1.3), k = 1 - u.chargeT / W.charge;
+        this.fx.add.emit(q.x, q.y, q.z, 0, 0, 0, 0.08, 0.8 + k * 1.6, 1.2 + k * 2, 1, 0.62, 0.3, 1, 0, 0);
+        if (u.chargeT <= 0) u.charged = true;
+      } else { u.charged = false; u.chargeT = 0; u.burst = W.n; u.burstT = 0; u.fireCd = W.cd * (0.85 + this.R() * 0.5) / Math.sqrt(this.adapt); }
+    }
     if (W.missiles) {
       u.mslCd -= dt;
       if (u.mslCd <= 0) {
         u.mslCd = W.missiles.cd;
-        const target = tgt === 'player' ? (this.player.mode === 'hawc' ? this.player.mech : { center: (o) => o.copy(this.player.footPos).setY(this.player.footPos.y + 1), alive: true, foot: true }) : this.relay;
+        const target = tgt === 'player' ? (this.player.mode === 'hawc' ? this.player.mech : { center: (o) => o.copy(this.player.footPos).setY(this.player.footPos.y + 1), alive: true, foot: true }) : tgt === 'wing' ? this.wing : this.relay;
         for (let i = 0; i < W.missiles.n; i++) this.later(i * 0.15, () => {
           const sp = _c.copy(u.pos).setY(u.pos.y + u.height * 0.9).addScaledVector(u.forward(_e), 0.5); const dir = _d.copy(u.forward(_e)).add(UP).normalize();
           this.missile({ owner: 'enemy', faction: 'darken', pos: sp, dir, target, point: tpos.clone(), dmg: W.missiles.dmg, splash: 6, turn: 1.4 });
@@ -564,6 +638,14 @@ export class Mission {
   }
 
   // ----- projectiles ---------------------------------------------------------
+  // Line of fire from a low arm muzzle: if a rise blocks it, lift the origin to the shoulder line (up to 3 m). If the reticle holds a target and it is still blocked,
+  // return how far the shot may skim before terrain counts, so what the gunner can see, the guns can hit.
+  lineOfFire(mz, tp) {
+    const H = this.H, blocked = (y0) => { const dx = tp.x - mz.x, dy = tp.y - y0, dz = tp.z - mz.z, L = Math.hypot(dx, dy, dz); for (let t = 3; t < L - 4; t += 3) { const k = t / L; if (y0 + dy * k < H(mz.x + dx * k, mz.z + dz * k)) return L; } return 0; };
+    if (!blocked(mz.y)) return 0;
+    for (let i = 1; i <= 2; i++) if (!blocked(mz.y + 1.5 * i)) { mz.y += 1.5 * i; return 0; }
+    mz.y += 3; return this.aim.unit || this.aim.struct ? Math.max(0, blocked(mz.y) - 4) : 0;
+  }
   fire(o) {
     const mesh = this.fx.bolt(o.color, o.len, o.w);
     const p = { ...o, pos: o.pos.clone(), vel: o.dir.clone().multiplyScalar(o.speed), mesh, prev: V() };
@@ -571,8 +653,17 @@ export class Mission {
     this.proj.push(p); return p;
   }
   missile(o) {
-    const p = this.fire({ ...o, speed: 40, color: 0xffe0b0, w: 0.35, len: 1.6, life: 6, missile: true });
+    const p = this.fire({ speed: 40, color: 0xffe0b0, w: 0.35, len: 1.6, life: 6, ...o, missile: true });
     p.turn = o.turn || 3.0; return p;
+  }
+  // Best hostile for the missile seeker: inside a 30° cone of the view, within 700 m; sticks to the current target while it stays in a wider cone.
+  seekTarget(keep) {
+    const cam = this.camera.position, dir = this.camDir; if (!dir) return null;
+    let best = null, bs = 0.866;
+    const test = (o, c) => { _g.subVectors(c, cam); const d = _g.length(); if (d > 700 || d < 4) return; const dot = _g.dot(dir) / d; if (o === keep && dot > 0.7) { best = o; bs = 2; } else if (dot > bs) { best = o; bs = dot; } };
+    for (const u of this.units) if (u.alive && u.piloted && u.faction === 'darken') test(u, u.center(_a));
+    for (const s of this.structs) if (s.alive !== false && s.faction === 'darken') test(s, _a.copy(s.pos).setY(s.pos.y + s.h * 0.5));
+    return best;
   }
   updateProjectiles(dt) {
     const P = this.player, H = this.H;
@@ -580,17 +671,27 @@ export class Mission {
       const p = this.proj[i];
       p.prev.copy(p.pos); p.life -= dt;
       if (p.missile) {
+        // Fire and forget: if the target dies in flight, the seeker takes the nearest hostile to the missile.
+        if (p.cruise && p.target && p.target.alive === false) { let b = null, bd = 220; for (const u of this.units) if (u.alive && u.piloted && u.faction === 'darken') { const d = u.pos.distanceTo(p.pos); if (d < bd) { bd = d; b = u; } } p.target = b; if (!b) p.cruise = false; }
         const tgt = p.target && p.target.alive !== false ? (p.target.center ? p.target.center(_a) : _a.copy(p.target.pos).setY(p.target.pos.y + p.target.h * 0.5)) : p.point;
-        const sp = Math.min(150, p.vel.length() + 140 * dt);
+        // Cruise profile: boost up, drop to a ground-hugging run at 8 m, then pop up and dive on the top armour.
+        if (p.cruise) {
+          p.age = (p.age || 0) + dt; const hd = Math.hypot(tgt.x - p.pos.x, tgt.z - p.pos.z);
+          if (p.age < 0.35) tgt.set(p.pos.x + p.vel.x, p.pos.y + 30, p.pos.z + p.vel.z);
+          else if (hd > 120) { const k = Math.min(1, 45 / hd), ax = p.pos.x + (tgt.x - p.pos.x) * k, az = p.pos.z + (tgt.z - p.pos.z) * k; tgt.set(ax, Math.max(H(ax, az), H(p.pos.x, p.pos.z)) + 14, az); }
+          else if (hd > 48 && !p.dive) { p.term = true; tgt.y += 24; }
+          else { p.term = true; p.dive = true; }
+        }
+        const sp = p.term ? Math.max(110, p.vel.length() - 260 * dt) : Math.min(p.cruise ? 230 : 150, p.vel.length() + (p.cruise ? 190 : 140) * dt);
         const want = _b.subVectors(tgt, p.pos).normalize();
         const cur = _c.copy(p.vel).normalize();
-        const ang = Math.acos(clamp(cur.dot(want), -1, 1)), maxA = p.turn * dt;
+        const ang = Math.acos(clamp(cur.dot(want), -1, 1)), maxA = p.turn * (p.term ? 2.4 : 1) * dt;
         if (ang > 1e-4) cur.lerp(want, Math.min(1, maxA / ang)).normalize();
         p.vel.copy(cur).multiplyScalar(sp);
         p.trailT = (p.trailT || 0) - dt; if (p.trailT <= 0) { p.trailT = 0.018; this.fx.trail(p.pos); }
       }
       if (p.grav) p.vel.y -= 3.71 * p.grav * dt;
-      p.pos.addScaledVector(p.vel, dt);
+      p.pos.addScaledVector(p.vel, dt); p.travel = (p.travel || 0) + p.vel.length() * dt;
       p.mesh.position.copy(p.pos); p.mesh.lookAt(_g.copy(p.pos).add(p.vel));
       let hit = null, hitKind = null;
       if (this.shield && p.faction !== 'darken') {
@@ -601,6 +702,7 @@ export class Mission {
         if (!u.alive) continue;
         if (p.owner === 'player' && (u === P.mech && P.mode === 'hawc')) continue;
         if (p.owner === 'enemy' && u.faction === 'darken') continue;
+        if (p.src === u || (p.owner !== 'enemy' && u.ally) || (p.owner === 'ally' && u === P.mech && P.mode === 'hawc')) continue;
         const tall = u.def.rig || u.def.gait;
         const r = tall ? Math.max(u.radius * 0.75, u.height * 0.2) : u.radius * 0.8;
         const ks = tall ? [0.3, 0.68] : [0.45];
@@ -610,11 +712,11 @@ export class Mission {
       if (!hitKind && p.owner === 'enemy' && P.mode === 'foot') { _d.copy(P.footPos).setY(P.footPos.y + 1); if (segHitsSphere(p.prev, p.pos, _d, 0.8) >= 0) hitKind = 'pilot'; }
       if (!hitKind) for (const s of this.structs) {
         if (!s.alive) continue;
-        if ((p.owner === 'player' && s.faction !== 'darken') || (p.owner === 'enemy' && s.faction !== 'union')) continue;
+        if ((p.owner !== 'enemy' && s.faction !== 'darken') || (p.owner === 'enemy' && s.faction !== 'union')) continue;
         const dx = p.pos.x - s.pos.x, dz = p.pos.z - s.pos.z;
         if (dx * dx + dz * dz < s.r * s.r && p.pos.y < s.pos.y + s.h && p.pos.y > s.pos.y - 1) { hit = s; hitKind = 'struct'; break; }
       }
-      if (!hitKind && p.pos.y < H(p.pos.x, p.pos.z)) hitKind = 'ground';
+      if (!hitKind && !(p.noGround > p.travel) && p.pos.y < H(p.pos.x, p.pos.z)) hitKind = 'ground';
       if (!hitKind && p.life > 0) continue;
       this.impact(p, hitKind, hit);
       this.fx.release(p.mesh); this.proj.splice(i, 1);
@@ -638,11 +740,25 @@ export class Mission {
   splash(at, r, dmg, owner) {
     const P = this.player;
     for (const u of this.units) {
-      if (!u.alive) continue; if (owner === 'enemy' && u.faction === 'darken') continue; if (owner === 'player' && u === P.mech && P.mode === 'hawc') continue;
+      if (!u.alive) continue; if (owner === 'enemy' && u.faction === 'darken') continue; if (owner === 'player' && u === P.mech && P.mode === 'hawc') continue; if (owner !== 'enemy' && u.ally) continue;
       const d = _a.copy(u.pos).setY(u.pos.y + u.height * 0.4).distanceTo(at); if (d < r + u.radius) this.damage(u, dmg * (1 - d / (r + u.radius)), owner, at);
     }
     if (owner === 'enemy' && P.mode === 'foot') { const d = P.footPos.distanceTo(at); if (d < r) this.hurtPilot(dmg * 0.9 * (1 - d / r)); }
     for (const s of this.structs) { if (!s.alive) continue; if ((owner === 'player') !== (s.faction === 'darken')) continue; const d = Math.hypot(at.x - s.pos.x, at.z - s.pos.z); if (d < r + s.r) this.damage(s, dmg * 0.7, owner, at); }
+    const br = this.world.crossing?.blast(at, r, dmg); if (br) this.bridgeDown(br);
+  }
+  // Loose regolith: dust kicked up while wading through it, and one warning the first time
+  soilFx(m, soil, T) {
+    const P = this.player;
+    if (soil > 0.35 && Math.abs(P.vf) > 1.5 && Math.random() < 0.5) this.fx.dust(_c.set(m.pos.x + (Math.random() - 0.5) * 3, m.pos.y, m.pos.z + (Math.random() - 0.5) * 3), 2, 2.5, 3.2, 0.32);
+    if (soil > 0.5 && !this._soilTold) { this._soilTold = true; this.msg(T ? 'Tracks are bogging in fine regolith. Back out or find hard ground.' : 'Loose regolith. Legs are sinking; jets will carry you over it.', 6, false, 'sys'); }
+  }
+  bridgeDown(b) {
+    for (let i = 0; i < 5; i++) this.later(i * 0.16, () => { const p = b.point(-0.8 + i * 0.4); this.fx.explode(p, 1.5); this.e.sfx.boom(1.5, p.distanceTo(this.camera.position)); });
+    this.later(1.3, () => this.fx.dust(b.point(0).setY(b.rootY - 12), 30, 10, 8, 0.6));
+    this.shake += 0.4;
+    const m = this.player.mech; if (m && b.on(m.pos.x, m.pos.z)) { m.airborne = true; m.vy = Math.min(m.vy || 0, 0); }
+    this.later(0.7, () => this.msg(b.name + ' is down. That crossing is gone.', 6, true));
   }
   damage(t, dmg, owner, at) {
     if (!t || !t.alive || dmg <= 0) return;
@@ -689,14 +805,27 @@ export class Mission {
   destroyStruct(s) {
     s.alive = false; const c = _c.copy(s.pos).setY(s.pos.y + s.h * 0.5);
     this.fx.explode(c, 2.2); this.fx.explode(_d.copy(s.pos).setY(s.pos.y + s.h * 0.85), 1.4); this.e.sfx.boom(2, c.distanceTo(this.camera.position)); this.shake += 0.5;
-    darkenWreck(s.obj); s.obj.rotation.z = 0.12; s.obj.position.y -= s.h * 0.25; s.smokeT = 60;
+    darkenWreck(s.obj); s.fall = { t: 0, y0: s.obj.position.y, lean: 0.1 + Math.random() * 0.14, dir: Math.random() < 0.5 ? -1 : 1 }; s.smokeT = 60;
+    for (const [t, hf, sz] of [[0.35, 0.3, 1.1], [0.8, 0.65, 0.9], [1.5, 0.15, 1.3]]) this.later(t, () => { const q = _c.copy(s.pos).setY(s.pos.y + s.h * hf).clone(); q.x += (Math.random() - 0.5) * 3; q.z += (Math.random() - 0.5) * 3; this.fx.explode(q, sz); this.e.sfx.boom(sz, q.distanceTo(this.camera.position)); });
     if (s.obj.userData.light) s.obj.userData.light.intensity = 0;
     if (s.kind === 'meson') { const left = this.structs.filter((x) => x.kind === 'meson' && x.alive).length; this.msg(left ? `Meson tower down. ${left} to go.` : 'Last Meson tower down.', 5); }
   }
   updateStructs(dt) {
     for (const s of this.structs) {
       const u = s.obj.userData;
-      if (!s.alive) { if (s.smokeT > 0) { s.smokeT -= dt; if (Math.random() < 0.4) this.fx.smoke(_c.copy(s.pos).setY(s.pos.y + s.h * 0.4), 1, 0.07, 5, 4); } continue; }
+      if (!s.alive) {
+        const F = s.fall;
+        if (F && F.t < 1) { // the structure buckles and settles over 2.4 s instead of snapping to its wrecked pose
+          F.t = Math.min(1, F.t + dt / 2.4); const e = F.t * F.t; s.obj.rotation.z = F.dir * F.lean * e; s.obj.position.y = F.y0 - s.h * 0.25 * e;
+          if (Math.random() < 0.6) this.fx.dust(_c.copy(s.pos).setY(s.pos.y + 0.5), 2, s.h * 0.2, 4, 0.4);
+          if (F.t >= 1) { this.fx.dust(_c.copy(s.pos).setY(s.pos.y + 0.5), 26, 9, 7, 0.5); this.shake += 0.3; this.e.sfx.boom(1.2, s.pos.distanceTo(this.camera.position)); }
+        }
+        if (s.smokeT > 0) {
+          s.smokeT -= dt; if (Math.random() < 0.45) this.fx.smoke(_c.copy(s.pos).setY(s.pos.y + s.h * 0.4), 1, 0.06, 5, 4.5);
+          if (s.smokeT > 25) { const k = Math.min(1, (s.smokeT - 25) / 12); if (Math.random() < 0.55) this.fx.flame(_c.set(s.pos.x + (Math.random() - 0.5) * 3, s.pos.y + s.h * 0.1, s.pos.z + (Math.random() - 0.5) * 3), 0.8 + 0.9 * k); if (Math.random() < 0.3) this.fx.flame(_c.set(s.pos.x + (Math.random() - 0.5) * 2, s.pos.y + s.h * 0.38, s.pos.z + (Math.random() - 0.5) * 2), 0.6 + 0.6 * k); }
+        }
+        continue;
+      }
       if (u.av) { const b = Math.sin(this.time * 2.4) > 0.2; for (const a of u.av) a.visible = b; }
       if (s.kind === 'relay') { const on = Math.sin(this.time * 3) > 0.6; u.bulb.visible = on; u.light.intensity = on ? 220 : 0; if (s.hp / s.maxHp < 0.5 && Math.random() < 0.2) this.fx.smoke(_c.copy(s.pos).setY(s.pos.y + 6), 1, 0.12, 3, 2); }
       if (s.kind === 'meson') { u.top.rotation.y += dt * 1.2; for (const r of u.rings) r.rotation.z += dt * 0.8; u.light.intensity = 700 + Math.sin(this.time * 5) * 200; }
@@ -705,6 +834,37 @@ export class Mission {
       const live = this.structs.some((s) => s.kind === 'meson' && s.alive);
       const m = this.shield.mesh.material.uniforms; m.t.value = this.time; m.hit.value = Math.max(0, m.hit.value - dt * 2.5);
       if (!live && this.shield.mesh.visible) { this.shield.mesh.visible = false; this.shield = null; }
+    }
+  }
+  // Base crews: suited people walking between habs; they run for the nearest airlock when shooting starts near them.
+  spawnCrew() {
+    const habs = this.world.base?.habs || []; this.crew = []; if (!habs.length) return;
+    const ac = new THREE.Color(AGENCIES[this.L.side]?.color || '#5980a6').getHex(), n = Math.min(6, 2 + habs.length * 2);
+    for (let i = 0; i < n; i++) {
+      const h = habs[i % habs.length], a = Math.random() * 6.28, d = h.r + 3 + Math.random() * 7;
+      const fig = makePilot(0xdad6cd, ac, { armed: false }), p = fig.root.position;
+      p.set(h.x + Math.cos(a) * d, 0, h.z + Math.sin(a) * d); p.y = this.H(p.x, p.z); fig.root.rotation.y = Math.random() * 6.28; this.scene.add(fig.root);
+      this.crew.push({ fig, tgt: null, wait: Math.random() * 5, spd: 0, flee: false });
+    }
+  }
+  updateCrew(dt) {
+    if (!this.crew?.length) return;
+    const habs = this.world.base.habs, k = (v, t, r) => v + (t - v) * Math.min(1, r * dt);
+    for (let i = this.crew.length - 1; i >= 0; i--) {
+      const c = this.crew[i], p = c.fig.root.position;
+      // Run when fire passes close or a HAWC walks right up; otherwise keep working whoever's machines stand guard.
+      if (!c.flee) { for (const q of this.proj) if (Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < 45) { c.flee = true; break; } }
+      if (!c.flee) for (const u of this.units) { if (u.alive && u.piloted && Math.hypot(u.pos.x - p.x, u.pos.z - p.z) < 13) { c.flee = true; break; } }
+      if (c.flee) {
+        if (!c.hide) { let best = 1e9; for (const h of habs) { const d = Math.hypot(h.x - p.x, h.z - p.z) - h.r; if (d < best) { best = d; c.hide = h; } } }
+        const hb = c.hide; c.tgt = { x: hb.x, z: hb.z }; c.spd = k(c.spd, 4.4, 4);
+        if (Math.hypot(hb.x - p.x, hb.z - p.z) < hb.r + 0.6) { this.scene.remove(c.fig.root); this.crew.splice(i, 1); continue; }
+      } else if (!c.tgt) {
+        c.wait -= dt; c.spd = k(c.spd, 0, 6);
+        if (c.wait <= 0) { const h = habs[Math.floor(Math.random() * habs.length)], a = Math.random() * 6.28, d = h.r + 3 + Math.random() * 9; c.tgt = { x: h.x + Math.cos(a) * d, z: h.z + Math.sin(a) * d }; }
+      } else { c.spd = k(c.spd, 1.3, 3); if (Math.hypot(c.tgt.x - p.x, c.tgt.z - p.z) < 1) { c.tgt = null; c.wait = 3 + Math.random() * 7; } }
+      if (c.tgt && c.spd > 0.05) { const dx = c.tgt.x - p.x, dz = c.tgt.z - p.z, d = Math.hypot(dx, dz) || 1; p.x += dx / d * c.spd * dt; p.z += dz / d * c.spd * dt; c.fig.root.rotation.y += wrapAngle(Math.atan2(dx, dz) - c.fig.root.rotation.y) * Math.min(1, dt * 6); }
+      p.y = this.H(p.x, p.z); c.fig.animate(this.time, c.spd, false, false, { fwd: c.spd });
     }
   }
   updateRunners(dt) {
@@ -791,6 +951,8 @@ export class Mission {
     if (this.state === 'end') return;
     this.state = 'end'; this.endT = 2.4; if (won) this.addPoints(1000, 'Objective complete');
     this.result = { won, title, reason, id: this.L.id, stats: { points: this.score || 0, time: fmtTime(this.time), kills: this.stats.kills, accuracy: this.stats.shots ? Math.round(this.stats.hits / this.stats.shots * 100) + '%' : '—', stolen: this.stats.stolen } };
+    const P = this.player, hpf = P.mode === 'hawc' && P.mech ? P.mech.hp / P.mech.maxHp : (P.hp ?? 0) / 100;
+    this.result.skill = rateMission(won, this.stats.shots ? this.stats.hits / this.stats.shots : 0, hpf);
     this.msg(won ? 'Mission complete' : 'Mission failed', 5);
   }
 
@@ -805,10 +967,12 @@ export class Mission {
     if (P.mode === 'hawc') {
       const m = P.mech;
       m.model.visible = this.view !== 'fp';
-      if (this.view === 'fp') { m.forward(_a); eye.copy(m.pos).setY(m.pos.y + m.height * 0.86 - this.stepBob * 0.5).addScaledVector(_a, 0.9); fov = 70; }
+      if (this.view === 'fp' && m.def.tank) { eye.copy(m.pos).setY(m.pos.y + m.height * 1.08); _a.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); eye.addScaledVector(_a, 1.2); fov = 60; }
+      else if (this.view === 'fp') { m.forward(_a); eye.copy(m.pos).setY(m.pos.y + m.height * 0.86 - this.stepBob * 0.5).addScaledVector(_a, 0.9); fov = 70; }
       else {
-        const tgt = _c.copy(m.pos).setY(m.pos.y + m.height * 0.9);
-        eye.copy(tgt).addScaledVector(dir, -m.height * 1.5).addScaledVector(right, m.height * 0.52); eye.y += 0.5;
+        const tk = m.def.tank, tgt = _c.copy(m.pos).setY(m.pos.y + m.height * (tk ? 1.55 : 0.9));
+        if (tk) { tgt.y = m.pos.y + m.height * 0.9; eye.copy(tgt).addScaledVector(dir, -20); eye.y += 1.1; }
+        else { eye.copy(tgt).addScaledVector(dir, -m.height * 1.5).addScaledVector(right, m.height * 0.52); eye.y += 0.5; }
         fov = 62 + clamp(P.vf - 6.5, 0, 6) * 0.9;
       }
     } else {
@@ -850,7 +1014,15 @@ export class Mission {
       const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
       if (y < H(x, z)) { let lo = t - 3, hi = t; for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (o.y + d.y * m < H(o.x + d.x * m, o.z + d.z * m)) hi = m; else lo = m; } best = hi; unit = null; struct = null; break; }
     }
-    this.aim.point.copy(o).addScaledVector(d, best); this.aim.unit = unit; this.aim.struct = struct;
+    this.aim.point.copy(o).addScaledVector(d, best); this.aim.unit = unit; this.aim.struct = struct; this.aim.assist = false;
+    // Fire control: guns converge on the seeker's target when the reticle is within 7° of it, instead of digging into the ground short of it.
+    if (P.mode === 'hawc' && !unit && !struct) {
+      let bu = null, bs = null, bd = 0.99; // 8° cone round the reticle; nearest to the reticle wins
+      for (const u of this.units) { if (!u.alive || !u.piloted || u.faction !== 'darken') continue; u.center(_a).sub(o); const l = _a.length(); if (l > 700) continue; const c = _a.dot(d) / l; if (c > bd) { bd = c; bu = u; bs = null; } }
+      for (const s of this.structs) { if (!s.alive || s.faction !== 'darken') continue; _a.set(s.pos.x, s.pos.y + s.h * 0.45, s.pos.z).sub(o); const l = _a.length(); if (l > 700) continue; const c = _a.dot(d) / l; if (c > bd) { bd = c; bs = s; bu = null; } }
+      if (bu) { bu.center(this.aim.point); this.aim.unit = bu; this.aim.assist = true; }
+      else if (bs) { this.aim.point.set(bs.pos.x, bs.pos.y + bs.h * 0.45, bs.pos.z); this.aim.struct = bs; this.aim.assist = true; }
+    }
     const from = P.mode === 'hawc' ? P.mech.pos : P.footPos;
     this.aim.dist = this.aim.point.distanceTo(from);
   }
@@ -887,6 +1059,7 @@ export class Mission {
       const locked = P.lockTarget === s && P.locked;
       mk.add({ x: s1.x, y: s1.y, w: 18, h: 18, name: s.name, dist: Math.round(d) + ' m', hp: s.hp / s.maxHp, color: s.faction === 'union' ? 'var(--color-accent-300)' : undefined, locked, tag: locked ? 'Locked' : '' });
     }
+    { const L = this.lander; if (L && L.obj.visible && L.obj.position.y - L.y0 > 12) { const lp = _c.copy(L.obj.position); lp.y += 20; _a.subVectors(lp, cam.position); if (_a.dot(fwdC) > 1 && this.project(lp, s1)) mk.add({ x: s1.x, y: s1.y, w: 18, h: 18, name: L.t < 100 ? 'Ore lander lifting' : 'Ore lander landing', dist: Math.round(lp.distanceTo(P.mode === 'hawc' ? P.mech.pos : P.footPos)) + ' m', color: 'var(--color-accent-300)' }); } }
     mk.end();
   }
   drawRadar() {
@@ -949,17 +1122,18 @@ export class Mission {
       mode: P.mode, view: this.view, state: this.state, clock: this.world.clock(),
       unit: inH ? m.def.name : 'Pilot', unitCls: inH ? (m.type === 'talon' ? 'Stolen Darken sentry' : m.def.cls) : 'Union pilot, on foot',
       armor: inH ? m.hp / m.maxHp : P.hp / 100, armorTxt: inH ? `${Math.ceil(m.hp)} / ${m.maxHp}` : `${Math.ceil(P.hp)} / 100`,
-      heat: P.heat / 100, shut: P.shutT > 0, fuel: P.fuel / 100, speed: Math.round(sp), heading: String(this.heading ?? 0).padStart(3, '0'),
+      heat: P.heat / 100, shut: P.shutT > 0, tank: inH && !!m.def.tank, fuel: inH && m.def.tank ? 1 - Math.min(1, Math.abs(P.gunErr || 0) / 0.6) : P.fuel / 100, speed: Math.round(sp), heading: String(this.heading ?? 0).padStart(3, '0'),
       cell: P.cell ?? 1, cells: P.cells ?? 0, noPower: !!P.noPower, rounds: P.rounds ?? 0, score: this.score || 0, nv: !!this.nv, night: this.world.night, pts: (this.pointsFeed || []).filter((x) => now - x.t < 2.6).map((x) => ({ n: x.n, why: x.why, k: x.t })),
       ammo: P.ammo, mslReady: clamp(1 - P.mslCd / 3.4, 0, 1), lock: P.locked ? 'Locked' : P.lockTarget ? 'Locking' : '', lockName: P.lockTarget ? (P.lockTarget.def?.name || P.lockTarget.name) : '',
       gashr: P.gashr, prompt: P.prompt, objective: this.objectiveView(),
       ...this.barState(), jp: P.jpCap ? P.jp / P.jpCap : 1, mk: { ...this.mk }, support: { strike: this.support.strike - this.used.strike, drop: this.support.drop - this.used.drop }, salvo: MK.salvo[this.mk.msl - 1],
-      msgs: this.msgs.filter((x) => now - x.t < x.life).map((x) => x.text),
+      msgs: this.msgs.filter((x) => now - x.t < x.life).map((x) => ({ text: x.text, name: x.name, role: x.role, init: x.init })),
       time: fmtTime(this.time), disguised: this.disguised(), aimDist: Math.round(this.aim.dist),
     };
   }
   resize(w, h) { this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.fx?.setScale(h, this.camera.fov); }
   dispose() {
+    for (const d of this.debris || []) { this.scene.remove(d.m); d.m.geometry.dispose(); d.m.material.dispose(); } if (this.debris) this.debris.length = 0;
     this.e.renderer.domElement.style.filter = ''; for (const t of this.envs || []) t.dispose(); this.scene.environment = null;
     this.markers.clear();
     this.world?.terrain.geometry.dispose();
@@ -968,3 +1142,8 @@ export class Mission {
 }
 installGoals(Mission);
 installArmor(Mission);
+installTactics(Mission);
+installRivals(Mission);
+installWatch(Mission);
+installFeel(Mission);
+installSwarm(Mission);

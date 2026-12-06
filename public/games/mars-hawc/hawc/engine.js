@@ -1,12 +1,12 @@
-import { THREE } from './lib.js?v=23';
-import { makePost } from './post.js?v=23';
-import { onProgress, resetProgress } from './assets.js?v=23';
-import { Sfx } from './audio.js?v=23';
-import { GlobeView } from './globe.js?v=23';
-import { HangarView } from './hangar.js?v=23';
-import { Mission } from './mission.js?v=23';
-import { MISSIONS } from './levels.js?v=23';
-import { loadVera, unlockVera, speakVera, stopVera, veraReady, veraLoading } from './vera-voice.js?v=23';
+import { THREE } from './lib.js?v=61';
+import { makePost } from './post.js?v=61';
+import { onProgress, resetProgress } from './assets.js?v=61';
+import { Sfx } from './audio.js?v=61';
+import { GlobeView } from './globe.js?v=61';
+import { HangarView } from './hangar.js?v=61';
+import { Mission } from './mission.js?v=61';
+import { MISSIONS } from './levels.js?v=61';
+import { loadVera, unlockVera, speakVera, stopVera, veraReady, veraLoading } from './vera-voice.js?v=61';
 
 export async function createEngine({ canvas, dom, emit }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
@@ -38,8 +38,10 @@ export async function createEngine({ canvas, dom, emit }) {
   // the site, one voice for every speaker. She loads on-device; the instant the
   // model is ready every line is hers. Until then (and if she can't load at all)
   // lines use the female browser fallback, so gameplay never waits on her.
-  // A tiny per-speaker speed keeps a touch of pacing.
-  const veraSpeed = (who) => (who === 'narrator' ? 0.9 : who === 'pilot' || who === 'founder' ? 0.97 : 0.95);
+  // A tiny per-speaker speed keeps a touch of pacing. Deliberately slow and
+  // unhurried — she speaks low and relaxed, letting the lines breathe, never
+  // rushed combat chatter. Narration is the slowest and most intimate.
+  const veraSpeed = (who) => (who === 'narrator' ? 0.82 : who === 'pilot' || who === 'founder' ? 0.86 : 0.85);
   const say = (text, { who = 'command', interrupt = false } = {}) => {
     if (!E.voiceOn || E.sfx.muted) return;
     if (veraReady()) {
@@ -51,8 +53,8 @@ export async function createEngine({ canvas, dom, emit }) {
     } else if (who === 'narrator' && veraLoading()) {
       // Narration isn't fast combat chatter — it's the cinematic intro/briefing,
       // the most important lines to hear in HER voice. If Vera is still loading,
-      // hold this line up to ~3.5s for her rather than firing the male... the
-      // female fallback. If she's ready in time she speaks it; otherwise fall back.
+      // hold this line up to ~3.5s for her rather than firing the female
+      // fallback. If she's ready in time she speaks it; otherwise fall back.
       let spoken = false;
       const t0 = Date.now();
       const tryVera = () => {
@@ -139,7 +141,13 @@ export async function createEngine({ canvas, dom, emit }) {
   let drag = null;
   const onMove = (ev) => {
     if (active === mission) {
-      if (document.pointerLockElement === canvas || (E.lockFailed && inMission())) { E.input.dx += ev.movementX || 0; E.input.dy += ev.movementY || 0; }
+      if (document.pointerLockElement === canvas) { E.input.stick = false; E.input.dx += ev.movementX || 0; E.input.dy += ev.movementY || 0; }
+      // No mouse capture (embedded frame): the cursor's offset from the centre steers like a stick, so turning never stops at the frame edge.
+      else if (E.lockFailed && inMission()) {
+        // No mouse capture (embedded frame): the view follows the mouse 1:1 like a captured mouse; only the outer 15% of the frame keeps turning, so a turn never stops at the edge.
+        const r = canvas.getBoundingClientRect(), nx = ((ev.clientX - r.left) / r.width - 0.5) * 2, ed = Math.max(0, Math.abs(nx) - 0.7) / 0.3;
+        E.input.stick = true; E.input.dx += (ev.movementX || 0) * 1.5; E.input.dy += (ev.movementY || 0) * 1.5; E.input.ax = Math.sign(nx) * Math.min(1, ed); E.input.ay = 0;
+      }
       return;
     }
     if (drag) { const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; drag.x = ev.clientX; drag.y = ev.clientY; active?.drag?.(dx, dy); }
@@ -165,6 +173,7 @@ export async function createEngine({ canvas, dom, emit }) {
     if (!E.locked && active === mission && mission && !E.paused && mission.state !== 'end') api.pause();
   };
   const onLockErr = () => { E.lockFailed = true; emit('lock', false); emit('lockfail', true); };
+  document.documentElement.addEventListener('mouseleave', () => { E.input.ax = 0; E.input.ay = 0; });
   document.addEventListener('pointerlockchange', onLock); document.addEventListener('pointerlockerror', onLockErr);
 
   const setActive = (v, exposure = 1) => { active = v; renderer.toneMappingExposure = exposure; canvas.style.cursor = v === mission ? 'crosshair' : 'grab'; resize(); };
@@ -176,15 +185,15 @@ export async function createEngine({ canvas, dom, emit }) {
     async showSelect(id) { await globe.load(); globe.setMode('select'); if (id) globe.focus(id); setActive(globe); },
     focusSite(id) { globe.focus(id); },
     hideSites() { globe.hideMarkers(); },
-    async showHangar(type, livery) { globe.hideMarkers(); hangar.load(); setActive(hangar); await hangar.show(type, livery); },
-    async showAsset(id) { globe.hideMarkers(); hangar.load(); setActive(hangar); await hangar.showAsset(id); },
+    async showHangar(type, livery) { globe.hideMarkers(); hangar.load(); setActive(hangar, 0.95); await hangar.show(type, livery); },
+    async showAsset(id) { globe.hideMarkers(); hangar.load(); setActive(hangar, 0.95); await hangar.showAsset(id); },
     hangarPlay(name) { hangar.play(name); },
     hangarTeardown(on) { return hangar.setTeardown(on); },
     async startMission(id, opts) {
       clearMission(); globe.hideMarkers(); resetProgress();
       const L = typeof id === 'object' ? id : MISSIONS.find((m) => m.id === id);
       emit('progress', { p: 0, label: 'Building ' + L.site });
-      const m = L.type === 'flight' ? new (await import('./flight.js?v=23')).FlightMission(E, L, opts) : new Mission(E, L, opts); mission = m;
+      const m = L.type === 'flight' ? new (await import('./flight.js?v=61')).FlightMission(E, L, opts) : new Mission(E, L, opts); mission = m;
       await m.load();
       if (mission !== m) return;
       E.paused = false; setActive(m, m.world.exposure); m.resize(E.size.w, E.size.h);
@@ -214,9 +223,5 @@ export async function createEngine({ canvas, dom, emit }) {
       clearMission(); renderer.dispose();
     },
   };
-  // Expose the engine api alongside the internals (same debug surface as
-  // window.__hawc) so the e2e harness can drive real missions without poking the
-  // React fiber. Harmless in production.
-  try { window.__hawc.api = api; } catch (e) {}
   return api;
 }

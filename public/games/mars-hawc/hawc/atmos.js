@@ -1,6 +1,6 @@
 // Sky, sun and moons over a sol, clouds, wind, dust devils.
-import { THREE, clamp, lerp, sstep } from './lib.js?v=23';
-import { loadTex } from './assets.js?v=23';
+import { THREE, clamp, lerp, sstep } from './lib.js?v=61';
+import { loadTex } from './assets.js?v=61';
 
 const D2R = Math.PI / 180;
 let dotTex;
@@ -171,7 +171,7 @@ export async function buildAtmos(scene, L, sky, opts, { sun, hemi, heightAt }) {
       hemi.color.copy(hemiSkyN).lerp(hemiSkyD, day); hemi.groundColor.copy(hemiGndN).lerp(hemiGndD, day);
       tmp.copy(nightFog).lerp(moonFog, moonK * 0.6).lerp(tmp2.copy(twFog).lerp(dayFog, day), clamp(day + tw * 0.9, 0, 1));
       scene.fog.color.copy(tmp); scene.background.copy(tmp);
-      A.exposure = lerp(2.05, sky.exposure, day);
+      A.exposure = lerp(2.7, sky.exposure, day);
       // wind
       const t = st.t, aft = 0.7 + 0.55 * sstep(9, 13, st.hour) * (1 - sstep(16, 19, st.hour));
       gust = clamp(1 + 0.35 * Math.sin(t * 0.21) + 0.25 * Math.sin(t * 0.53 + 1.3) + 0.2 * Math.sin(t * 1.7 + 4.1), 0.3, 1.9);

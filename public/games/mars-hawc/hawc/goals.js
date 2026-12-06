@@ -1,7 +1,7 @@
 // Mission goals beyond defend/destroy/hijack, plus support call-ins, pickups, jetpack, views and HAWC death sequences.
-import { THREE, clamp, damp } from './lib.js?v=23';
-import { rover } from './base.js?v=23';
-import { AGENCIES } from './levels.js?v=23';
+import { THREE, clamp, damp } from './lib.js?v=61';
+import { rover } from './base.js?v=61';
+import { AGENCIES } from './levels.js?v=61';
 
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V();
 const MK = { acCd: [0.11, 0.095, 0.08], acDmg: [14, 18, 25], salvo: [4, 6, 8], ammo: [24, 30, 40], mslDmg: [45, 50, 62], lock: [0.7, 0.5, 0.4], rifle: [3, 5, 9], rifleCd: [0.12, 0.1, 0.15], jet: [60, 100, 170], armor: [1, 1.25, 1.5] };
@@ -89,8 +89,8 @@ export function installGoals(Mission) {
       const c = this.relay.pos, d = Math.hypot(f.x - c.x, f.z - c.z);
       const near = this.hostiles().filter((u) => Math.hypot(u.pos.x - c.x, u.pos.z - c.z) < 150).length;
       this.capNear = near;
-      if (d < 45 && !near) { this.capT += dt; if (!this.capSaid) { this.capSaid = true; this.msg('Uplink handshake started. Hold position.', 5, true); } }
-      else if (d < 45 && near && this.time > (this.capWarn || 0)) { this.capWarn = this.time + 9; this.msg(`${near} defender${near > 1 ? 's' : ''} still near the uplink.`, 4, true); }
+      if (d < 45 && !near) { this.capT += dt; if (!this.capSaid) { this.capSaid = true; this.msg('Handshake is live. Do not move off it — hold, and it is ours.', 5, true); } }
+      else if (d < 45 && near && this.time > (this.capWarn || 0)) { this.capWarn = this.time + 9; this.msg(`${near} ${near > 1 ? 'of them are' : 'of them is'} still on the uplink. Clear it or the handshake drops.`, 4, true); }
       else if (d >= 45 && this.capT > 0) this.capT = Math.max(0, this.capT - dt * 0.5);
       if (this.capT >= 30) return this.end(true, 'Station taken', `${L.site} now answers to ${this.agName}.`);
       this.runReinforce(dt);
@@ -177,9 +177,9 @@ export function installGoals(Mission) {
       this.fx.explode(hip, 1.7); this.fx.sparks(hip, 30, 16); this.e.sfx.boom(2.2, hip.distanceTo(this.camera.position)); this.shake += 1.6; this.slowT = 1.4;
       m.hp = Math.max(1, Math.round(m.maxHp * 0.14)); P.cell = 0; P.cells = 0; P.noPower = true; P.lowWarn = true; m.oneShot('a2ShutdownOverheat', 1); this.e.sfx.alarm();
       this.cookT = 22; this.e.emit('cellswap');
-      this.msg('Rail battery under the dome. Your cell bay is breached and the spares are gone.', 6, true);
-      this.later(4.5, () => { if (this.player.mech === this.striker && this.player.mode === 'hawc') this.msg('She is finished. Press E and get out. Fire in the cell bay, twenty seconds.', 8, true); });
-      this.later(9, () => this.msg('A Talon is walking out of the dome. That is your ride. GASHR it inside 50 metres.', 8, true));
+      this.msg('Rail battery — they had it under the dome the whole time. Cell bay is open, Striker. Your spares just cooked.', 6, true);
+      this.later(4.5, () => { if (this.player.mech === this.striker && this.player.mode === 'hawc') this.msg('She is gone. Do not ride her down. Punch out — press E — twenty seconds before the bay lets go.', 8, true); });
+      this.later(9, () => this.msg('A Talon walked out to finish you. Do not run from it. That hull is your way in — get inside fifty metres and GASHR the pilot out.', 8, true));
     });
   };
   P_.updateAssault = function (dt) {
@@ -187,32 +187,32 @@ export function installGoals(Mission) {
     this.asT += dt;
     if (this.cookT > 0) {
       this.cookT -= dt; const s = this.striker;
-      if (s.alive && Math.random() < 0.5) this.fx.fire(_c.copy(s.pos).setY(s.pos.y + s.height * 0.5), 2, 1.1, 2.5);
-      if (this.cookT <= 0 && s.alive) { this.kill(s, 'none'); this.msg('The Striker cooked off.', 4); }
+      if (s.alive && Math.random() < 0.5) this.fx.flame(_c.copy(s.pos).setY(s.pos.y + s.height * 0.5), 1.2);
+      if (this.cookT <= 0 && s.alive) { this.kill(s, 'none'); this.msg('There she goes. That was the best hull Union had. On foot now — everything you take from here, you steal.', 5, true); }
     }
     if (this.as === 0) {
       const left = this.picket.filter((u) => u.alive && u.piloted).length;
-      if (!left && !this.picketSaid) { this.picketSaid = true; this.asT = 0; this.addPoints(300, 'Picket broken'); this.msg('Picket down. Walk up to the dome.', 5, true); }
+      if (!left && !this.picketSaid) { this.picketSaid = true; this.asT = 0; this.addPoints(300, 'Picket broken'); this.msg('Picket is down. Dome is still up and it will not let your fire through. Walk up to it anyway — close the distance.', 5, true); }
       if ((this.picketSaid && this.asT > 7) || dC < 250) {
         this.as = 1; this.spawnGate();
-        if (P.mode === 'hawc' && P.mech === this.striker) this.railHit(); else this.msg('A Talon is walking out of the dome. GASHR it inside 50 metres.', 7, true);
+        if (P.mode === 'hawc' && P.mech === this.striker) this.railHit(); else this.msg('A Talon just walked out of the dome. You do not kill it — you take it. Inside fifty metres, GASHR the pilot out.', 7, true);
       }
     } else if (this.as === 1) { if (P.mode === 'foot' || !this.striker.alive) this.as = 2; }
     else if (this.as === 2) {
-      if (inTalon) { this.as = 3; this.msg('You are wearing Darken armour now. Walk through the dome and drop the shield emitter on the north side.', 8, true); return; }
+      if (inTalon) { this.as = 3; this.msg('You are wearing Darken colours now. The dome reads friendly and opens for you. Walk it in, find the shield emitter on the north side, and drop it.', 8, true); return; }
       const ride = this.units.some((u) => u.alive && u.type === 'talon' && (u.piloted ? u.faction === 'darken' : true) && Math.hypot(u.pos.x - sh[0], u.pos.z - sh[1]) < sh[2] + 140);
-      if (!ride) { this.respawnT = (this.respawnT ?? 12) - dt; if (this.respawnT <= 0) { this.respawnT = 12; this.spawnGate(); this.msg('Another Talon is walking out of the dome.', 5, true); } }
+      if (!ride) { this.respawnT = (this.respawnT ?? 12) - dt; if (this.respawnT <= 0) { this.respawnT = 12; this.spawnGate(); this.msg('Here comes another Talon. Same play — get close, take the hull, wear it through the dome.', 5, true); } }
     } else if (this.as === 3) {
       if (!this.emitter.alive) {
         this.as = 4; this.addPoints(500, 'Shield emitter down');
         this.spawnGroup([['talon', 'rush', 1], ['vulture', 'rush', 2]], [-30, 30]); this.e.sfx.alarm();
-        this.msg('Dome is down. Darken relief column from the north. Get on the uplink and hold it.', 8, true);
+        this.msg('Emitter is down — dome with it. Your cover is blown and they know it. Relief column coming down from the north. Get on the uplink and hold it; the mine answers to Union in thirty seconds.', 8, true);
       } else if (!inTalon) this.as = 2;
     } else if (this.as === 4) {
       const c = this.relay.pos, d = Math.hypot(f.x - c.x, f.z - c.z), near = this.hostiles().filter((u) => Math.hypot(u.pos.x - c.x, u.pos.z - c.z) < 150).length;
       this.capNear = near;
-      if (d < 45 && !near) { this.capT += dt; if (!this.capSaid) { this.capSaid = true; this.msg('Uplink handshake started. Hold position.', 5, true); } }
-      else if (d < 45 && near && this.time > (this.capWarn || 0)) { this.capWarn = this.time + 9; this.msg(`${near} defender${near > 1 ? 's' : ''} still near the uplink.`, 4, true); }
+      if (d < 45 && !near) { this.capT += dt; if (!this.capSaid) { this.capSaid = true; this.msg('Handshake is live. Do not move off it — hold, and it is ours.', 5, true); } }
+      else if (d < 45 && near && this.time > (this.capWarn || 0)) { this.capWarn = this.time + 9; this.msg(`${near} ${near > 1 ? 'of them are' : 'of them is'} still on the uplink. Clear it or the handshake drops.`, 4, true); }
       else if (d >= 45 && this.capT > 0) this.capT = Math.max(0, this.capT - dt * 0.5);
       if (this.capT >= 30) { this.addPoints(800, 'Mine taken intact'); return this.end(true, 'Mine taken', `Coprates answers to ${this.agName} again. The drill rig, the plant and the cell dock are intact${this.stats.stolen ? ', and you walked in wearing their armour' : ''}.`); }
     }
@@ -343,8 +343,8 @@ export function installGoals(Mission) {
     u.dfx = (u.dfx || 0) - dt; if (u.dfx > 0) return; u.dfx = 0.05;
     if (Math.random() < (k < 0.4 ? 0.5 : 0.18)) this.fx.smoke(at(0.7), 1, k < 0.15 ? 0.05 : 0.14, big ? 2.2 : 1.6, 3.2);
     if (Math.random() < (k < 0.4 ? 0.12 : 0.04)) { this.fx.sparks(at(0.55 + Math.random() * 0.3), 5, 9); }
-    if (k < 0.4 && Math.random() < 0.35) this.fx.fire(at(0.62, 1.2), 2, big ? 1.1 : 0.8, 2.5);
-    if (k < 0.15 && Math.random() < 0.5) { this.fx.fire(at(0.4 + Math.random() * 0.4, 2), 3, 1.4, 3); if (Math.random() < 0.06) { this.fx.flash(at(0.6), 900, 0.12, 0xff9a50); this.e.sfx.boom?.(0.25, _c.distanceTo(this.camera.position)); } }
+    if (k < 0.4 && Math.random() < 0.35) this.fx.flame(at(0.62, 1.2), big ? 0.9 : 0.65);
+    if (k < 0.15 && Math.random() < 0.5) { this.fx.flame(at(0.4 + Math.random() * 0.4, 2), 1.2); if (Math.random() < 0.06) { this.fx.flash(at(0.6), 900, 0.12, 0xff9a50); this.e.sfx.boom?.(0.25, _c.distanceTo(this.camera.position)); } }
     if (u === P.mech) {
       const st = k < 0.15 ? 3 : k < 0.4 ? 2 : 1;
       if (st > (P.dmgStage || 0)) { P.dmgStage = st; this.msg(['', 'Armour below 70 percent. Plating is cracking.', 'Armour below 40 percent. Fire in the torso.', 'Armour critical. Actuators failing, she is limping.'][st], 5, true); if (st >= 2) this.e.sfx.alarm(); }
@@ -357,29 +357,64 @@ export function installGoals(Mission) {
     const at = (h, s) => _a.copy(u.pos).set(u.pos.x + (Math.random() - 0.5) * s, u.pos.y + h, u.pos.z + (Math.random() - 0.5) * s);
     const steps = big ? [[0, 0.6, 0.7], [0.35, 0.8, 0.5], [0.7, 0.5, 0.9], [1.25, 1.0, 0.3], [1.9, 1.9 * sz, 0.45]] : [[0, 1.2, 0.5], [0.4, 0.8, 0.3]];
     for (const [t, s, hf] of steps) this.later(t, () => { const p = at(top * hf + 1, 3).clone(); this.fx.explode(p, s); this.e.sfx.boom(s, p.distanceTo(this.camera.position)); this.shake += 0.25 * s; if (s > 1.2) this.splash(p, 12, 120, 'none'); });
-    const mat = new THREE.MeshStandardMaterial({ color: 0x2b2a29, metalness: 0.6, roughness: 0.6 });
-    for (let i = 0; i < (big ? 14 : 8); i++) this.later(Math.random() * 1.6, () => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.4 + Math.random() * 1.1, 0.15 + Math.random() * 0.4, 0.4 + Math.random() * 0.9), mat); m.castShadow = true;
-      m.position.copy(at(top * (0.4 + Math.random() * 0.6), 2)); this.scene.add(m);
-      const v = new THREE.Vector3((Math.random() - 0.5) * 18, 8 + Math.random() * 12, (Math.random() - 0.5) * 18), w = new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8);
-      this.debris.push({ m, v, w, t: 0, fire: Math.random() < 0.4 });
+    // Debris: torn armour plates (ragged, bevelled), struts, actuator housings and frame blocks. Half leave red-hot and cool over a few seconds.
+    const R = Math.random, geo = (k) => {
+      if (k === 0) { const sh = new THREE.Shape(), n = 5 + (R() * 3 | 0), r = 0.5 + R() * 0.8; for (let j = 0; j < n; j++) { const a = j / n * 6.283, rr = r * (0.55 + R() * 0.6); j ? sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } return new THREE.ExtrudeGeometry(sh, { depth: 0.07 + R() * 0.08, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.03, bevelSegments: 1 }); }
+      if (k === 1) { const r = 0.07 + R() * 0.07; return new THREE.CylinderGeometry(r, r, 1 + R() * 1.6, 8); }
+      if (k === 2) { const r = 0.26 + R() * 0.2; return new THREE.CylinderGeometry(r, r * 0.9, 0.4 + R() * 0.5, 12); }
+      return new THREE.BoxGeometry(0.4 + R() * 0.8, 0.2 + R() * 0.4, 0.4 + R() * 0.7);
+    };
+    const piece = (pos, v, k, hot, sc = 1) => {
+      const mat = new THREE.MeshStandardMaterial({ color: k === 0 ? 0x4b4743 : 0x2b2a29, metalness: k === 0 ? 0.2 : 0.8, roughness: k === 0 ? 0.7 : 0.45, emissive: 0xff5a14, emissiveIntensity: hot ? 2.4 : 0 });
+      const m = new THREE.Mesh(geo(k), mat); m.castShadow = true; m.scale.setScalar(sc); m.position.copy(pos); m.rotation.set(R() * 6, R() * 6, R() * 6); this.scene.add(m);
+      this.debris.push({ m, v, w: new THREE.Vector3(R() * 8, R() * 8, R() * 8), t: 0, fire: hot && R() < 0.6, hot: hot ? 2.4 : 0 });
+      while (this.debris.length > 110) { const o = this.debris.shift(); this.scene.remove(o.m); o.m.geometry.dispose(); o.m.material.dispose(); }
+    };
+    for (let i = 0; i < (big ? 20 : 10); i++) this.later(R() * 1.9, () => piece(at(top * (0.3 + R() * 0.7), 2).clone(), new THREE.Vector3((R() - 0.5) * 20, 6 + R() * 13, (R() - 0.5) * 20), i % 4, R() < 0.55));
+    // A rigged HAWC loses an arm at the shoulder on the fourth blast: the limb is torn off and thrown clear.
+    if (u.def.rig && u.model) {
+      const b = u.model.getObjectByName(R() < 0.5 ? 'Shoulder_L_012' : 'Shoulder_R_015');
+      if (b) this.later(1.25, () => {
+        const p = b.getWorldPosition(new THREE.Vector3()); b.scale.setScalar(0.001); u.lostBone = b;
+        const out = _b.subVectors(p, u.pos).setY(0).normalize();
+        this.fx.explode(p, 0.5); this.fx.sparks(p, 24, 18, [0.7, 0.85, 1]);
+        piece(p, new THREE.Vector3(out.x * 9, 7, out.z * 9), 3, true, 2.6); piece(p, new THREE.Vector3(out.x * 6, 9, out.z * 6), 1, true, 1.5); piece(p, new THREE.Vector3(out.x * 11, 5, out.z * 11), 2, false, 1.4);
+      });
+    }
+    this.later(big ? 1.9 : 0.6, () => {
+      const h = u.height, spots = []; for (let i = 0; i < (big ? 3 : 2); i++) spots.push([(R() - 0.5) * 2.6, h * (0.05 + R() * 0.25), (R() - 0.5) * 2.6]);
+      const a = R() * 6.283;
+      this.wrecks.push({ u, t: big ? 70 : 40, burn: big ? 42 : 24, age: 0, lt: 0, spots, pops: big ? [3 + R() * 4, 9 + R() * 6] : [4 + R() * 5], vent: 5 + R() * 9, ventT: 0, vd: new THREE.Vector3(Math.cos(a) * 0.7, 0.55, Math.sin(a) * 0.7).normalize() });
+      this.fx.decal(u.pos, big ? 9 : 6);
     });
-    this.later(big ? 1.9 : 0.6, () => this.wrecks.push({ u, t: big ? 45 : 25 }));
     if (big && this.player.mode === 'hawc' && u.pos.distanceTo(this.focus()) < 260) this.slowT = 0.9;
   };
   P_.updateWrecks = function (dt) {
     const H = this.H;
+    for (const u of this.units) if (u.lostBone) u.lostBone.scale.setScalar(0.001);
     for (let i = this.debris.length - 1; i >= 0; i--) {
-      const d = this.debris[i]; d.t += dt; d.v.y -= 3.71 * dt; d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += d.w.x * dt; d.m.rotation.y += d.w.y * dt;
-      if (d.fire && d.t < 3 && Math.random() < 0.5) this.fx.smoke(d.m.position, 1, 0.08, 0.8, 0.5);
-      const g = H(d.m.position.x, d.m.position.z) + 0.15;
-      if (d.m.position.y < g) { d.m.position.y = g; if (Math.abs(d.v.y) > 3) this.fx.dust(d.m.position, 2, 0.5, 1, 0.2); d.v.y *= -0.25; d.v.x *= 0.5; d.v.z *= 0.5; d.w.multiplyScalar(0.5); }
-      if (d.t > 30) { this.scene.remove(d.m); this.debris.splice(i, 1); }
+      const d = this.debris[i]; d.t += dt;
+      if (d.hot > 0) { d.hot = Math.max(0, d.hot - dt * 0.45); d.m.material.emissiveIntensity = d.hot; }
+      if (d.rest) continue;
+      d.v.y -= 3.71 * dt; d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += d.w.x * dt; d.m.rotation.y += d.w.y * dt;
+      if (d.fire && d.t < 3.5) { if (Math.random() < 0.5) this.fx.flame(d.m.position, 0.3, 0); else if (Math.random() < 0.5) this.fx.smoke(d.m.position, 1, 0.08, 0.8, 0.5); }
+      const g = H(d.m.position.x, d.m.position.z) + 0.12;
+      if (d.m.position.y < g) { d.m.position.y = g; if (Math.abs(d.v.y) > 3) { this.fx.dust(d.m.position, 2, 0.5, 1, 0.2); if (d.hot > 0.5) this.fx.sparks(d.m.position, 3, 6); } d.v.y *= -0.25; d.v.x *= 0.5; d.v.z *= 0.5; d.w.multiplyScalar(0.5); if (d.v.lengthSq() < 0.3) { d.rest = true; d.m.rotation.x = Math.round(d.m.rotation.x / Math.PI) * Math.PI + 1.5708; } }
     }
     for (let i = this.wrecks.length - 1; i >= 0; i--) {
-      const w = this.wrecks[i]; w.t -= dt; const p = _b.copy(w.u.pos).setY(w.u.pos.y + 1.5);
-      if (Math.random() < 0.45) this.fx.smoke(p, 1, 0.06 + Math.random() * 0.05, 4, 4);
-      if (w.t > 25 && Math.random() < 0.3) this.fx.fire ? this.fx.fire(p, 2, 1.2, 2.5) : null;
+      const w = this.wrecks[i], u = w.u; w.t -= dt; w.age += dt;
+      const p = _b.copy(u.pos).setY(u.pos.y + u.height * 0.5);
+      if (Math.random() < 0.5) this.fx.smoke(p, 1, 0.045 + Math.random() * 0.04, 4.5, 5);
+      if (w.burn > 0) {
+        w.burn -= dt; const k = Math.min(1, w.burn / 12);
+        for (const s of w.spots) if (Math.random() < 0.45) this.fx.flame(_c.set(u.pos.x + s[0], u.pos.y + s[1], u.pos.z + s[2]), 0.9 + 0.9 * k);
+        w.lt -= dt; if (w.lt <= 0) { w.lt = 0.3 + Math.random() * 0.3; this.fx.flash(p, 140 + 420 * k * (0.6 + Math.random() * 0.4), 0.5, 0xff7a30); }
+      }
+      // ammunition cooking off
+      if (w.pops.length && w.age > w.pops[0]) { w.pops.shift(); const q = _c.set(u.pos.x + (Math.random() - 0.5) * 2, u.pos.y + u.height * (0.3 + Math.random() * 0.4), u.pos.z + (Math.random() - 0.5) * 2).clone(); this.fx.explode(q, 0.45); this.fx.sparks(q, 30, 22); this.e.sfx.boom(0.5, q.distanceTo(this.camera.position)); }
+      // a power cell lets go: a second of hard blue jet
+      if (w.ventT > 0) { w.ventT -= dt; this.fx.torch(_c.set(u.pos.x, u.pos.y + u.height * 0.6, u.pos.z), w.vd, 1.2); }
+      else if (!w.vented && w.age > w.vent) { w.vented = true; w.ventT = 1.1; this.fx.flash(p, 1600, 1.1, 0x9fc4ff); this.e.sfx.servo?.(); }
       if (w.t <= 0) this.wrecks.splice(i, 1);
     }
   };

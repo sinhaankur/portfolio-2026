@@ -1,4 +1,4 @@
-import { THREE, GLTFLoader, cloneSkinned, ASSET } from './lib.js?v=23';
+import { THREE, GLTFLoader, cloneSkinned, ASSET } from './lib.js?v=61';
 
 const gltfLoader = new GLTFLoader();
 const texLoader = new THREE.TextureLoader();
@@ -48,6 +48,7 @@ const LIVERIES = {
   factory: null,
   union: { tint: new THREE.Color(0.66, 0.55, 0.38), amt: 0.82 },
   ash: { tint: new THREE.Color(0.7, 0.71, 0.72), amt: 0.75 },
+  field: { tint: new THREE.Color(0.72, 0.71, 0.68), amt: 0.88 },
   darken: { tint: new THREE.Color(0.2, 0.2, 0.22), amt: 0.93 },
 };
 const tintCache = new Map();
@@ -125,4 +126,4 @@ export function darkenWreck(o) {
     m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material);
   });
 }
-export const LIVERY_IDS = ['factory', 'union', 'ash'];
+export const LIVERY_IDS = ['field', 'factory', 'union', 'ash'];
