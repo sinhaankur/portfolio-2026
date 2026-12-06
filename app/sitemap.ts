@@ -73,6 +73,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Bharat "Kailasa, Ellora: one rock, cut into a temple" — the monolith taken
     // further; self-contained real-time 3D, indexable + full SEO on the page.
     { path: "/bharat/kailasa-3d.html", priority: 0.6, changeFrequency: "monthly" },
+    // Bharat monuments, each a self-contained real-time 3D page (baked models,
+    // sourced measures), indexable + full SEO on the page. Surfaced via /lab.
+    { path: "/bharat/sanchi-3d.html", priority: 0.6, changeFrequency: "monthly" },
+    { path: "/bharat/konark-3d.html", priority: 0.6, changeFrequency: "monthly" },
+    { path: "/bharat/martand-3d.html", priority: 0.6, changeFrequency: "monthly" },
+    { path: "/bharat/kandariya-3d.html", priority: 0.6, changeFrequency: "monthly" },
+    { path: "/bharat/brihadisvara-3d.html", priority: 0.6, changeFrequency: "monthly" },
+    { path: "/bharat/bamiyan-3d.html", priority: 0.6, changeFrequency: "monthly" },
+    { path: "/bharat/bhojpur-3d.html", priority: 0.6, changeFrequency: "monthly" },
     { path: "/systems", priority: 0.4, changeFrequency: "monthly" },
     { path: "/solar/", priority: 0.5, changeFrequency: "monthly" },
     { path: "/universe-engine/math", priority: 0.6, changeFrequency: "monthly" },

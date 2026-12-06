@@ -929,19 +929,41 @@ export function Lab() {
                 <a
                   href="/bharat/temples-3d.html"
                   data-cursor-hover
-                  className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.25em] uppercase text-foreground/60 hover:text-accent transition-colors"
+                  className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.25em] uppercase text-foreground/85 hover:text-accent transition-colors"
                 >
-                  Temple forms in 3D
+                  Forty-two forms in 3D
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </a>
-                <a
-                  href="/bharat/kailasa-3d.html"
-                  data-cursor-hover
-                  className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.25em] uppercase text-foreground/60 hover:text-accent transition-colors"
-                >
-                  Kailasa in detail
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </a>
+              </div>
+
+              {/* Each monument, built from sourced measures as its own walkable
+                  real-time 3D page. Kailasa first (the monolith), then the rest. */}
+              <div className="mt-6 border-t border-foreground/10 pt-5">
+                <p className="font-mono text-[10px] tracking-[0.25em] uppercase text-foreground/45">
+                  In detail, one monument at a time
+                </p>
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2.5">
+                  {[
+                    { href: "/bharat/kailasa-3d.html", label: "Kailasa, Ellora" },
+                    { href: "/bharat/konark-3d.html", label: "Konark Sun Temple" },
+                    { href: "/bharat/brihadisvara-3d.html", label: "Brihadisvara, Thanjavur" },
+                    { href: "/bharat/kandariya-3d.html", label: "Kandariya, Khajuraho" },
+                    { href: "/bharat/sanchi-3d.html", label: "Great Stupa, Sanchi" },
+                    { href: "/bharat/martand-3d.html", label: "Martand, Kashmir" },
+                    { href: "/bharat/bhojpur-3d.html", label: "Bhojeshwar, Bhojpur" },
+                    { href: "/bharat/bamiyan-3d.html", label: "Buddhas of Bamiyan" },
+                  ].map((m) => (
+                    <a
+                      key={m.href}
+                      href={m.href}
+                      data-cursor-hover
+                      className="inline-flex items-center gap-1.5 font-sans text-sm text-foreground/65 hover:text-accent transition-colors"
+                    >
+                      {m.label}
+                      <ArrowUpRight className="w-3 h-3" />
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

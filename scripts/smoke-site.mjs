@@ -56,6 +56,13 @@ const ROUTES = [
   ["/games/Gamelist.html", 3000],
   ["/bharat/temples-3d.html", 4000],
   ["/bharat/kailasa-3d.html", 4000],
+  ["/bharat/sanchi-3d.html", 4000],      // Bharat monuments — self-contained baked-model 3D bundles
+  ["/bharat/konark-3d.html", 4000],
+  ["/bharat/martand-3d.html", 4000],
+  ["/bharat/kandariya-3d.html", 4000],
+  ["/bharat/brihadisvara-3d.html", 4000],
+  ["/bharat/bamiyan-3d.html", 4000],
+  ["/bharat/bhojpur-3d.html", 4000],
   ["/systems/", 3000],
   ["/solar/", 4500],
   ["/writing/", 2500],
