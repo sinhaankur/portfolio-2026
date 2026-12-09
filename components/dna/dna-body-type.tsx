@@ -15,6 +15,7 @@
 
 import { useMemo } from "react"
 import { TRAIT_MARKERS, normalizeGenotype } from "@/lib/dna-traits"
+import { GenotypeDial } from "./dna-primitives"
 
 /** One build axis, low→high. Each stop maps to a real genotype outcome label. */
 type Axis = {
@@ -127,13 +128,14 @@ export function DnaBodyType({ traits }: { traits: Record<string, string> }) {
 
   return (
     <section>
-      <div className="flex items-baseline gap-4 mb-3">
-        <span aria-hidden className="block w-12 h-px bg-accent" />
-        <h2 className="font-display text-2xl md:text-3xl font-light tracking-[-0.01em]">
-          Your build type
-        </h2>
+      <div className="mb-3 flex items-center gap-3">
+        <span aria-hidden className="block h-px w-10 bg-accent" />
+        <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">Build type</span>
       </div>
-      <p className="font-sans text-sm md:text-base text-foreground/75 leading-relaxed max-w-2xl mb-8">
+      <h2 className="font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
+        A lean, not a verdict.
+      </h2>
+      <p className="mt-3 max-w-2xl font-sans text-sm md:text-[15px] text-foreground/75 leading-relaxed mb-8">
         There&apos;s no single &ldquo;body-type gene.&rdquo; But a handful of your
         variants set a <em>lean</em> on things like appetite, fat storage, and how
         you respond to cardio vs. lifting. Below, each axis shows the full spectrum
@@ -185,7 +187,7 @@ function BuildAxis({ read }: { read: Read }) {
   const marker = TRAIT_MARKERS.find((m) => m.id === axis.markerId)
 
   return (
-    <div className="rounded-xl border border-border bg-card/40 p-5">
+    <div className="rounded-2xl border border-border bg-card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="font-display text-lg font-light text-foreground">{axis.axis}</h3>
         <span className="font-mono text-[10px] tracking-wider text-foreground/60">
@@ -194,31 +196,16 @@ function BuildAxis({ read }: { read: Read }) {
         </span>
       </div>
 
-      {/* Spectrum: poles + a stop per genotype, yours highlighted */}
-      <div className="mt-4 flex items-center justify-between gap-2 font-mono text-[10px] tracking-wider uppercase text-muted-foreground">
-        <span>{axis.low}</span>
-        <span>{axis.high}</span>
-      </div>
-      <div className="mt-1.5 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${stops.length}, minmax(0,1fr))` }}>
-        {stops.map((g, i) => {
-          const mine = known && i === idx
-          return (
-            <div
-              key={g}
-              className={
-                mine
-                  ? "rounded-lg border border-accent/60 bg-accent/[0.10] px-2 py-2 text-center"
-                  : "rounded-lg border border-border bg-background/40 px-2 py-2 text-center"
-              }
-            >
-              <div className={`font-mono text-xs ${mine ? "text-accent" : "text-foreground/55"}`}>{g}</div>
-              {mine && (
-                <div className="mt-0.5 font-mono text-[9px] tracking-[0.16em] uppercase text-accent/80">you</div>
-              )}
-            </div>
-          )
-        })}
-      </div>
+      {/* Spectrum: the shared genotype dial, poles labelled, yours highlighted */}
+      <GenotypeDial
+        className="mt-4"
+        leftLabel={axis.low}
+        rightLabel={axis.high}
+        rungs={stops.map((g, i) => ({
+          code: g.length === 2 ? `${g[0]}/${g[1]}` : g,
+          you: known && i === idx,
+        }))}
+      />
 
       {/* The read for each stop — yours emphasized */}
       <ul className="mt-4 space-y-2">

@@ -80,21 +80,22 @@ export function DnaCompare({ data }: { data: DnaSummary }) {
 
   return (
     <section>
-      <div className="flex items-baseline gap-4 mb-3">
-        <span aria-hidden className="block w-12 h-px bg-accent" />
-        <h2 className="font-display text-2xl md:text-3xl font-light tracking-[-0.01em]">
-          You vs. the average
-        </h2>
+      <div className="mb-3 flex items-center gap-3">
+        <span aria-hidden className="block h-px w-10 bg-accent" />
+        <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">You vs. average</span>
       </div>
-      <p className="font-sans text-sm md:text-base text-foreground/70 leading-relaxed max-w-2xl mb-8">
-        Your letters only mean something in context. Here&apos;s where you sit
-        against a typical human — not better or worse, just how common your
-        version is.
+      <h2 className="font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
+        Where you sit, next to everyone else.
+      </h2>
+      <p className="mt-3 mb-8 max-w-2xl font-sans text-sm md:text-[15px] text-foreground/70 leading-relaxed">
+        Your letters only mean something in context — not better or worse, just
+        how common your version is. And &ldquo;average&rdquo; changes a lot
+        depending on who you compare with.
       </p>
 
       <div className="grid md:grid-cols-2 gap-5">
         {/* Heterozygosity */}
-        <div className="rounded-2xl border border-border bg-card/40 p-5 md:p-6">
+        <div className="rounded-2xl border border-border bg-card p-5 md:p-6">
           <h3 className="font-display text-lg font-light text-foreground mb-1">Genetic diversity</h3>
           <p className="font-sans text-xs text-muted-foreground leading-relaxed mb-4">
             How often your two inherited copies differ (heterozygous). Higher
@@ -117,7 +118,7 @@ export function DnaCompare({ data }: { data: DnaSummary }) {
         </div>
 
         {/* Common vs uncommon trait forms */}
-        <div className="rounded-2xl border border-border bg-card/40 p-5 md:p-6">
+        <div className="rounded-2xl border border-border bg-card p-5 md:p-6">
           <h3 className="font-display text-lg font-light text-foreground mb-1">How typical your traits are</h3>
           <p className="font-sans text-xs text-muted-foreground leading-relaxed mb-4">
             Across the {totalTrait} panel markers your file covers, how many are
@@ -142,7 +143,7 @@ export function DnaCompare({ data }: { data: DnaSummary }) {
 
       {/* Standouts */}
       {traitCompare.standouts.length > 0 && (
-        <div className="mt-5 rounded-2xl border border-border bg-card/40 p-5 md:p-6">
+        <div className="mt-5 rounded-2xl border border-border bg-card p-5 md:p-6">
           <h3 className="font-display text-lg font-light text-foreground mb-3">Where you stand out</h3>
           <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2.5">
             {traitCompare.standouts.map((s) => (

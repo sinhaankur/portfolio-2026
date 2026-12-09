@@ -69,16 +69,17 @@ export function DnaRadar({ traits }: { traits: Record<string, string> }) {
 
   return (
     <section>
-      <div className="flex items-baseline gap-4 mb-6">
-        <span aria-hidden className="block w-12 h-px bg-accent" />
-        <h2 className="font-display text-2xl md:text-3xl font-light tracking-[-0.01em]">
-          Your profile at a glance
-        </h2>
+      <div className="mb-3 flex items-center gap-3">
+        <span aria-hidden className="block h-px w-10 bg-accent" />
+        <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">Your profile</span>
       </div>
-      <p className="max-w-2xl mb-8 font-sans text-sm md:text-base text-foreground/75 leading-relaxed">
-        Where your genome leans most distinctive. Each spoke is a category; the
-        further it reaches, the more standout results it holds. The detail is in
-        the cards below — this is just the silhouette.
+      <h2 className="font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
+        Where your genome leans.
+      </h2>
+      <p className="mt-3 mb-8 max-w-2xl font-sans text-sm md:text-[15px] text-foreground/75 leading-relaxed">
+        Each spoke is a trait category; the further it reaches, the more standout
+        results it holds. It&apos;s the silhouette — the detail is in the cards
+        below. Further out isn&apos;t better or worse, just more distinctive.
       </p>
 
       <div className="grid md:grid-cols-[260px_1fr] gap-8 items-center">
@@ -120,14 +121,14 @@ export function DnaRadar({ traits }: { traits: Record<string, string> }) {
           {/* data polygon */}
           <polygon
             points={dataPath}
-            fill="var(--accent, #7c6cf0)"
+            fill="var(--accent)"
             fillOpacity={0.18}
-            stroke="var(--accent, #7c6cf0)"
+            stroke="var(--accent)"
             strokeWidth={2}
             strokeLinejoin="round"
           />
           {dataPts.map((p, i) => (
-            <circle key={i} cx={p[0]} cy={p[1]} r={3} fill="var(--accent, #7c6cf0)" />
+            <circle key={i} cx={p[0]} cy={p[1]} r={3} fill="var(--accent)" />
           ))}
           {/* labels */}
           {axes.map((a, i) => {

@@ -1,61 +1,80 @@
+"use client"
+
 /**
- * DnaPlan — the personalised course of action derived from YOUR genotypes:
- * which supplements/vitamins to consider, how the diet should lean, the habits
- * that fit, and what compounds over time. Every card shows the marker it came
- * from, so the reasoning is transparent. Informational, never a prescription.
+ * DnaPlan — the personalised course of action, rebuilt to the "Your plan" board.
+ *
+ * Turns YOUR genotypes into a short list of actions grouped by area (food &
+ * drink, movement, …). Each action is tagged honestly: "Shaped by your DNA"
+ * (with the evidence tier + the marker it came from) or "Good for anyone" where
+ * the advice is the same for everyone and your result just confirms it. The
+ * header counts how many of each, and a print button saves it on-device.
+ * Informational, never a prescription.
  */
 
 import { useMemo } from "react"
 import { buildDnaPlan, type Recommendation } from "@/lib/dna-plan"
-import { Pill, Salad, Activity, TrendingUp, Ban } from "lucide-react"
+import { Utensils, Activity, Pill, Ban, Printer } from "lucide-react"
+import { TRAIT_MARKERS } from "@/lib/dna-traits"
+import { EASE_HOUSE, EvidenceChip, tierFromEvidence } from "./dna-primitives"
+import { motion } from "framer-motion"
 
-const TONE_STYLE: Record<Recommendation["tone"], string> = {
-  "lean-in": "border-emerald-500/40 bg-emerald-500/[0.06]",
-  consider: "border-accent/40 bg-accent/[0.05]",
-  watch: "border-amber-500/40 bg-amber-500/[0.06]",
-}
-const TONE_LABEL: Record<Recommendation["tone"], string> = {
-  "lean-in": "Lean in",
-  consider: "Consider",
-  watch: "Watch",
+/** A rec is "shaped by your DNA" when it was triggered by a notable/variant
+ *  genotype; "watch"/"consider"/"lean-in" all come FROM a marker, so every rec
+ *  here is marker-derived — we distinguish by whether the evidence is strong. */
+function markerFor(rec: Recommendation) {
+  return TRAIT_MARKERS.find((m) => m.id === rec.because.markerId)
 }
 
-function RecCard({ rec }: { rec: Recommendation }) {
+function geno(g: string) {
+  return g.length === 2 ? `${g[0]}/${g[1]}` : g
+}
+
+function ActionCard({ rec, i }: { rec: Recommendation; i: number }) {
+  const marker = markerFor(rec)
+  const tier = tierFromEvidence(marker?.evidence, true)
+  // "Good for anyone" when the action is general and the result just confirms it
+  // (lean-in on a neutral/common outcome); otherwise it's shaped by the DNA.
+  const shaped = rec.tone !== "lean-in"
   return (
-    <div className={`rounded-xl border p-4 ${TONE_STYLE[rec.tone]}`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="font-sans text-sm md:text-base text-foreground leading-snug">{rec.what}</p>
-        <span className="shrink-0 font-mono text-[11px] tracking-[0.16em] uppercase px-2 py-1 rounded-full border border-current/30 text-foreground/60">
-          {TONE_LABEL[rec.tone]}
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.35, delay: Math.min(i * 0.03, 0.25), ease: EASE_HOUSE }}
+      className="rounded-2xl border border-border bg-card p-5"
+    >
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span
+          className={`font-mono text-[9px] tracking-[0.16em] uppercase ${shaped ? "text-accent" : "text-muted-foreground"}`}
+        >
+          {shaped ? "Shaped by your DNA" : "Good for anyone"}
         </span>
+        <EvidenceChip tier={tier} />
       </div>
-      <p className="mt-2 font-sans text-sm text-foreground/70 leading-relaxed">{rec.why}</p>
-      <p className="mt-2.5 font-mono text-[10px] tracking-wider text-foreground/60">
-        because your <span className="text-accent/80">{rec.because.gene}</span> is{" "}
-        <span className="text-foreground/70">{rec.because.genotype}</span>
-      </p>
-    </div>
+      <p className="font-display text-[1.05rem] font-light leading-snug text-foreground">{rec.what}</p>
+      <p className="mt-1.5 font-sans text-[13px] leading-relaxed text-foreground/70">{rec.why}</p>
+      {marker && (
+        <p className="mt-3 border-t border-border/60 pt-3 font-mono text-[10px] tracking-wide text-muted-foreground">
+          {rec.because.gene} · {marker.rsid} · {geno(rec.because.genotype)}
+        </p>
+      )}
+    </motion.div>
   )
 }
 
-function Bucket({
-  icon, title, subtitle, recs,
-}: {
-  icon: React.ReactNode
-  title: string
-  subtitle: string
-  recs: Recommendation[]
-}) {
+function Area({ icon, title, recs }: { icon: React.ReactNode; title: string; recs: Recommendation[] }) {
   if (!recs.length) return null
   return (
     <div>
-      <div className="flex items-center gap-2.5 mb-3">
+      <div className="mb-3 flex items-center gap-2.5">
         <span className="text-accent">{icon}</span>
-        <h3 className="font-display text-xl font-light text-foreground">{title}</h3>
-        <span className="font-mono text-[10px] tracking-wider text-muted-foreground">{subtitle}</span>
+        <h3 className="font-display text-lg font-light text-foreground">{title}</h3>
+        <span className="font-mono text-[10px] tracking-wide text-muted-foreground">
+          {recs.length} action{recs.length === 1 ? "" : "s"}
+        </span>
       </div>
-      <div className="grid md:grid-cols-2 gap-3">
-        {recs.map((r, i) => <RecCard key={i} rec={r} />)}
+      <div className="grid gap-3 md:grid-cols-2">
+        {recs.map((r, i) => <ActionCard key={`${r.because.markerId}-${i}`} rec={r} i={i} />)}
       </div>
     </div>
   )
@@ -63,67 +82,73 @@ function Bucket({
 
 export function DnaPlan({ traits }: { traits: Record<string, string> }) {
   const plan = useMemo(() => buildDnaPlan(traits), [traits])
-  const total = plan.supplements.length + plan.diet.length + plan.habits.length
+  const all = [...plan.supplements, ...plan.diet, ...plan.habits, ...plan.avoid]
+  const total = all.length
   if (total === 0) return null
+
+  const shapedCount = all.filter((r) => r.tone !== "lean-in").length
+  const anyoneCount = total - shapedCount
 
   return (
     <section>
-      <div className="flex items-baseline gap-4 mb-3">
-        <span aria-hidden className="block w-12 h-px bg-accent" />
-        <h2 className="font-display text-2xl md:text-3xl font-light tracking-[-0.01em]">
-          Your plan
-        </h2>
+      <div className="mb-3 flex items-center gap-3">
+        <span aria-hidden className="block h-px w-10 bg-accent" />
+        <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">Your plan</span>
       </div>
-      <p className="font-sans text-sm md:text-base text-foreground/70 leading-relaxed max-w-2xl mb-8">
-        Not just what your genes say — what to <em>do</em> about it. Everything
-        below is derived from your actual genotypes at specific markers; each card
-        shows which one. It&apos;s a starting point for a conversation with a
-        doctor or dietitian, not a prescription — genes are one input among diet,
-        sleep, stress, and chance.
+      <h2 className="font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
+        Small things — and which ones your DNA actually changes.
+      </h2>
+      <p className="mt-3 max-w-2xl font-sans text-sm leading-relaxed text-foreground/70 md:text-[15px]">
+        Most good advice is the same for everyone. This plan marks the few places
+        your results nudge it, and says so plainly when they don&apos;t. A starting
+        point for a conversation with a doctor or dietitian — not a prescription.
       </p>
 
-      <div className="space-y-10">
-        <Bucket
-          icon={<Pill className="h-5 w-5" />}
-          title="Supplements & vitamins"
-          subtitle="worth considering for this genome"
-          recs={plan.supplements}
-        />
-        <Bucket
-          icon={<Salad className="h-5 w-5" />}
-          title="Diet"
-          subtitle="how to lean"
-          recs={plan.diet}
-        />
-        <Bucket
-          icon={<Activity className="h-5 w-5" />}
-          title="Habits & movement"
-          subtitle="what fits your biology"
-          recs={plan.habits}
-        />
-        <Bucket
-          icon={<Ban className="h-5 w-5" />}
-          title="Things to steer clear of"
-          subtitle="where your genome raises the cost"
-          recs={plan.avoid}
-        />
+      {/* Counts + print */}
+      <div className="mt-6 flex flex-wrap items-center gap-4">
+        <div className="flex items-center gap-4">
+          {[
+            [String(total), "actions"],
+            [String(shapedCount), "shaped by your DNA"],
+            [String(anyoneCount), "good for anyone"],
+          ].map(([n, l]) => (
+            <div key={l} className="flex items-baseline gap-1.5">
+              <span className="font-display text-2xl font-light tabular-nums">{n}</span>
+              <span className="font-mono text-[9px] tracking-[0.14em] uppercase text-muted-foreground">{l}</span>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => typeof window !== "undefined" && window.print()}
+          data-cursor-hover
+          className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 font-mono text-[9px] tracking-[0.14em] uppercase text-muted-foreground hover:border-accent/50 hover:text-foreground transition-colors"
+        >
+          <Printer className="h-3 w-3" aria-hidden /> Save as PDF · made on this device
+        </button>
+      </div>
+
+      <div className="mt-8 space-y-10">
+        <Area icon={<Utensils className="h-5 w-5" />} title="Food & drink" recs={[...plan.diet, ...plan.supplements]} />
+        <Area icon={<Activity className="h-5 w-5" />} title="Movement" recs={plan.habits} />
+        <Area icon={<Ban className="h-5 w-5" />} title="Steer clear" recs={plan.avoid} />
 
         {/* The long game */}
         {plan.overTime.length > 0 && (
-          <div className="rounded-2xl border border-border bg-card/40 p-5 md:p-6">
-            <div className="flex items-center gap-2.5 mb-4">
-              <TrendingUp className="h-5 w-5 text-accent" />
-              <h3 className="font-display text-xl font-light text-foreground">Over time</h3>
+          <div className="rounded-2xl border border-border bg-secondary/20 p-5 md:p-6">
+            <div className="mb-3 flex items-center gap-2.5">
+              <Pill className="h-5 w-5 text-accent" aria-hidden />
+              <h3 className="font-display text-lg font-light text-foreground">Over time</h3>
             </div>
-            <p className="font-sans text-sm text-muted-foreground leading-relaxed mb-4">
-              None of this is a quick fix. These are the levers that compound —
-              the habits that, kept for years, matter most for <em>this</em> genome:
+            <p className="mb-4 font-sans text-sm leading-relaxed text-muted-foreground">
+              None of this is a quick fix. These are the levers that compound for{" "}
+              <em>this</em> genome:
             </p>
             <ul className="space-y-3">
               {plan.overTime.map((line, i) => (
                 <li key={i} className="flex gap-3">
                   <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                  <span className="font-sans text-sm text-foreground/80 leading-relaxed">{line}</span>
+                  <span className="font-sans text-sm leading-relaxed text-foreground/80">{line}</span>
                 </li>
               ))}
             </ul>

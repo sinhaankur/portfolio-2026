@@ -117,13 +117,14 @@ export function DnaOrigins({ traits }: { traits: Record<string, string> }) {
 
   return (
     <section>
-      <div className="flex items-baseline gap-4 mb-3">
-        <span aria-hidden className="block w-12 h-px bg-accent" />
-        <h2 className="font-display text-2xl md:text-3xl font-light tracking-[-0.01em]">
-          Where you come from
-        </h2>
+      <div className="mb-3 flex items-center gap-3">
+        <span aria-hidden className="block h-px w-10 bg-accent" />
+        <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">Origins</span>
       </div>
-      <p className="font-sans text-sm md:text-base text-foreground/70 leading-relaxed max-w-2xl mb-8">
+      <h2 className="font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
+        Where variants like yours came from.
+      </h2>
+      <p className="mt-3 max-w-2xl font-sans text-sm md:text-[15px] text-foreground/70 leading-relaxed mb-8">
         Your DNA is a migration map. Every human alive descends from a small
         group that left Africa ~60,000 years ago — the deepest chapter we all
         share. From there, specific variants arose in specific places and rode
