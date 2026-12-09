@@ -86,12 +86,13 @@ export function DnaVisualization({ data }: { data: DnaSummary }) {
 
       {/* How to read it — Blender diagram + legend */}
       <section id="how-dna-works" className={show("how-dna-works")}>
-        <div className="flex items-baseline gap-4 mb-6">
-          <span aria-hidden className="block w-12 h-px bg-accent" />
-          <h2 className="font-display text-2xl md:text-3xl font-light tracking-[-0.01em]">
-            How to read it
-          </h2>
+        <div className="mb-3 flex items-center gap-3">
+          <span aria-hidden className="block h-px w-10 bg-accent" />
+          <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">The helix</span>
         </div>
+        <h2 className="mb-6 font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
+          How to read it.
+        </h2>
         <div className="grid md:grid-cols-2 gap-8 md:gap-10 items-center">
           <div className="rounded-lg border border-border bg-secondary/20 p-4">
             <img
@@ -184,13 +185,14 @@ export function DnaVisualization({ data }: { data: DnaSummary }) {
 
       {/* Helix — switchable between the live 3D render and the illustration */}
       <section id="dna-helix" className={show("dna-helix")}>
-        <div className="flex flex-wrap items-baseline justify-between gap-4 mb-6">
-          <div className="flex items-baseline gap-4">
-            <span aria-hidden className="block w-12 h-px bg-accent" />
-            <h2 className="font-display text-2xl md:text-3xl font-light tracking-[-0.01em]">
-              The double helix
-            </h2>
-          </div>
+        <div className="mb-3 flex items-center gap-3">
+          <span aria-hidden className="block h-px w-10 bg-accent" />
+          <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">The helix</span>
+        </div>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
+            The double helix.
+          </h2>
           {/* View switcher */}
           <div className="inline-flex rounded-full border border-border p-0.5 bg-background">
             {([
@@ -303,12 +305,13 @@ export function DnaVisualization({ data }: { data: DnaSummary }) {
 
       {/* Chromosome map */}
       <section className={`mt-16 ${show("dna-helix")}`}>
-        <div className="flex items-baseline gap-4 mb-6">
-          <span aria-hidden className="block w-12 h-px bg-accent" />
-          <h2 className="font-display text-2xl md:text-3xl font-light tracking-[-0.01em]">
-            Chromosome map
-          </h2>
+        <div className="mb-3 flex items-center gap-3">
+          <span aria-hidden className="block h-px w-10 bg-accent" />
+          <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">Chromosome map</span>
         </div>
+        <h2 className="mb-6 font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
+          Across all 23.
+        </h2>
         <p className="max-w-2xl mb-8 font-sans text-sm md:text-base text-foreground/75 leading-relaxed">
           SNPs measured per chromosome. Bar length is the SNP count; the amber
           tip shows that chromosome&apos;s heterozygosity — how much of it varies
@@ -348,12 +351,13 @@ export function DnaVisualization({ data }: { data: DnaSummary }) {
 
       {/* Sources & study material — the science, references, and learn-more. */}
       <section id="dna-sources" className={show("dna-sources")}>
-        <div className="flex items-baseline gap-4 mb-3">
-          <span aria-hidden className="block w-12 h-px bg-accent" />
-          <h2 className="font-display text-2xl md:text-3xl font-light tracking-[-0.01em]">
-            Sources &amp; study material
-          </h2>
+        <div className="mb-3 flex items-center gap-3">
+          <span aria-hidden className="block h-px w-10 bg-accent" />
+          <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">Sources &amp; study material</span>
         </div>
+        <h2 className="mb-6 font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
+          Where it all comes from.
+        </h2>
         <p className="max-w-2xl mb-6 font-sans text-sm md:text-base text-foreground/75 leading-relaxed">
           Every claim here traces to a public dataset, and every trait card links
           to its dbSNP record + the published paper. Want to go deeper? A curated

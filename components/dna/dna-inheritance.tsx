@@ -57,12 +57,13 @@ export function DnaInheritance({ traits }: { traits: Record<string, string> }) {
 
   return (
     <section>
-      <div className="flex items-baseline gap-4 mb-6">
-        <span aria-hidden className="block w-12 h-px bg-accent" />
-        <h2 className="font-display text-2xl md:text-3xl font-light tracking-[-0.01em]">
-          What you pass on
-        </h2>
+      <div className="mb-3 flex items-center gap-3">
+        <span aria-hidden className="block h-px w-10 bg-accent" />
+        <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">Inheritance</span>
       </div>
+      <h2 className="mb-6 font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
+        What you pass on.
+      </h2>
       <p className="max-w-2xl mb-8 font-sans text-sm md:text-base text-foreground/75 leading-relaxed">
         You carry two copies of every gene and pass exactly one to each child, at
         random. Where your two copies match, every child inherits that copy from

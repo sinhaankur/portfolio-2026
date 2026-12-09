@@ -71,12 +71,13 @@ export function DnaExplainer() {
     <div className="space-y-16">
       {/* How DNA works — the scale ladder */}
       <section>
-        <div className="flex items-baseline gap-4 mb-6">
-          <span aria-hidden className="block w-12 h-px bg-accent" />
-          <h2 className="font-display text-2xl md:text-3xl font-light tracking-[-0.01em]">
-            How DNA works
-          </h2>
+        <div className="mb-3 flex items-center gap-3">
+          <span aria-hidden className="block h-px w-10 bg-accent" />
+          <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">How DNA works</span>
         </div>
+        <h2 className="mb-6 font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
+          A four-letter instruction set.
+        </h2>
         <p className="font-sans text-sm md:text-base text-foreground/75 leading-relaxed max-w-2xl mb-8">
           DNA is a four-letter instruction set. The same four letters, in
           different orders, build a bacterium and build you — the information is
@@ -116,12 +117,13 @@ export function DnaExplainer() {
 
       {/* How a cell reads DNA — the central dogma as a machine. */}
       <section>
-        <div className="flex items-baseline gap-4 mb-6">
-          <span aria-hidden className="block w-12 h-px bg-accent" />
-          <h2 className="font-display text-2xl md:text-3xl font-light tracking-[-0.01em]">
-            How a cell reads DNA
-          </h2>
+        <div className="mb-3 flex items-center gap-3">
+          <span aria-hidden className="block h-px w-10 bg-accent" />
+          <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">The central dogma</span>
         </div>
+        <h2 className="mb-6 font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
+          How a cell reads DNA.
+        </h2>
         <p className="font-sans text-sm md:text-base text-foreground/75 leading-relaxed max-w-2xl mb-8">
           DNA doesn&apos;t <em>do</em> anything by itself — it&apos;s a blueprint.
           The mechanism that turns letters into you is the same in every living
