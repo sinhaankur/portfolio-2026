@@ -1,0 +1,77 @@
+<div style="background: %%BG%%; color: %%INK%%; font-family: %%SANS%%; -webkit-font-smoothing: antialiased">
+%%SHELL:1:3%%
+<main style="%%WRAP%%; padding-top: 48px; padding-bottom: 80px">
+<section style="display: flex; flex-wrap: wrap; gap: 24px 40px; align-items: flex-end">
+<div class="rise" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px"><span style="%%EYEBROW%%">Inheritance</span><h1 style="%%H%%; font-size: 52px; line-height: 1.05; letter-spacing: -0.025em">You pass on one of your two letters. Which one is a coin toss.</h1></div>
+<p class="rise" style="%%P%%; flex: 1 1 360px; font-size: 15px; animation-delay: 80ms">Pick a marker from your file and a genotype for the other parent. The square shows every combination a child could get — each one equally likely.</p>
+</section>
+<section style="margin-top: 40px; %%CARD%%; padding: 32px; display: flex; flex-wrap: wrap; gap: 40px">
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="%%EYEBROW%%">1 · Pick a marker</span><div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{markers}}" as="mk" hint-placeholder-count="3"><sc-if value="{{mk.on}}" hint-placeholder-val="{{ false }}"><button class="chip" aria-pressed="true" onClick="{{mk.pick}}" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid %%INK%%; background: %%INK%%; color: %%BG%%; font-family: %%SANS%%; font-size: 13px; cursor: pointer">{{mk.name}}</button></sc-if><sc-if value="{{mk.off}}" hint-placeholder-val="{{ true }}"><button class="chip" aria-pressed="false" onClick="{{mk.pick}}" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid %%LINE%%; background: transparent; color: %%INK2%%; font-family: %%SANS%%; font-size: 13px; cursor: pointer">{{mk.name}}</button></sc-if></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="%%EYEBROW%%">Your genotype</span><div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap"><span style="font-family: %%MONO%%; font-size: 28px; color: %%INK%%">{{youG}}</span><span style="%%MONOS%%; color: %%MUTED%%">{{gene}}</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="%%EYEBROW%%">2 · The other parent</span><div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{others}}" as="ot" hint-placeholder-count="3"><sc-if value="{{ot.on}}" hint-placeholder-val="{{ false }}"><button class="chip" aria-pressed="true" onClick="{{ot.pick}}" style="font-family: %%MONO%%; letter-spacing: 0.04em; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid %%INK%%; background: %%INK%%; color: %%BG%%; font-family: %%SANS%%; font-size: 13px; cursor: pointer">{{ot.g}}</button></sc-if><sc-if value="{{ot.off}}" hint-placeholder-val="{{ true }}"><button class="chip" aria-pressed="false" onClick="{{ot.pick}}" style="font-family: %%MONO%%; letter-spacing: 0.04em; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid %%LINE%%; background: transparent; color: %%INK2%%; font-family: %%SANS%%; font-size: 13px; cursor: pointer">{{ot.g}}</button></sc-if></sc-for></div><p style="%%P%%; font-size: 13px; color: %%MUTED%%">Not in your file — a what-if.</p></div>
+<p style="%%P%%; font-size: 13px; padding-top: 16px; border-top: 1px solid %%LINE%%">{{caveat}}</p>
+</div>
+<div style="flex: 2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<div style="display: grid; grid-template-columns: 72px repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: %%MONO%%; font-size: 22px; height: 72px"></div>
+<div style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: %%MONO%%; font-size: 22px; height: 72px; border: 1px solid %%ACC%%; color: %%INK%%">{{y0}}<span style="%%EYEBROW%%; font-size: 9px">from you</span></div>
+<div style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: %%MONO%%; font-size: 22px; height: 72px; border: 1px solid %%ACC%%; color: %%INK%%">{{y1}}<span style="%%EYEBROW%%; font-size: 9px">from you</span></div>
+<div style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: %%MONO%%; font-size: 22px; width: 72px; border: 1px solid %%LINE2%%; color: %%INK2%%">{{o0}}<span style="%%EYEBROW%%; font-size: 9px">other</span></div>
+<div class="pop" style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: %%BG%%; border: 1px solid %%LINE%%"><span style="font-family: %%MONO%%; font-size: 20px; color: %%INK%%">{{c0}}</span><span style="%%EYEBROW%%">25%</span></div>
+<div class="pop" style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: %%BG%%; border: 1px solid %%LINE%%; animation-delay: 80ms"><span style="font-family: %%MONO%%; font-size: 20px; color: %%INK%%">{{c1}}</span><span style="%%EYEBROW%%">25%</span></div>
+<div style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: %%MONO%%; font-size: 22px; width: 72px; border: 1px solid %%LINE2%%; color: %%INK2%%">{{o1}}<span style="%%EYEBROW%%; font-size: 9px">other</span></div>
+<div class="pop" style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: %%BG%%; border: 1px solid %%LINE%%; animation-delay: 160ms"><span style="font-family: %%MONO%%; font-size: 20px; color: %%INK%%">{{c2}}</span><span style="%%EYEBROW%%">25%</span></div>
+<div class="pop" style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: %%BG%%; border: 1px solid %%LINE%%; animation-delay: 240ms"><span style="font-family: %%MONO%%; font-size: 20px; color: %%INK%%">{{c3}}</span><span style="%%EYEBROW%%">25%</span></div>
+</div>
+<div><span style="%%EYEBROW%%">Each child · {{name}}</span><div style="margin-top: 10px"><sc-for list="{{outcomes}}" as="r" hint-placeholder-count="2">
+<div style="display: grid; grid-template-columns: 56px 120px minmax(0, 1fr) 48px; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid %%LINE%%">
+<span style="font-family: %%MONO%%; font-size: 15px; color: %%INK%%">{{r.g}}</span>
+<span style="display: flex; gap: 4px"><sc-for list="{{r.segs}}" as="s" hint-placeholder-count="4"><sc-if value="{{s.on}}" hint-placeholder-val="{{ true }}"><span style="flex: 1; height: 8px; border-radius: 4px; background: %%ACC%%"></span></sc-if><sc-if value="{{s.off}}" hint-placeholder-val="{{ false }}"><span style="flex: 1; height: 8px; border-radius: 4px; background: %%FILL2%%"></span></sc-if></sc-for></span>
+<span style="font-size: 14px; color: %%INK2%%">{{r.text}}</span>
+<span style="font-family: %%MONO%%; font-size: 13px; color: %%INK%%; text-align: right">{{r.pct}}</span>
+</div>
+</sc-for></div></div>
+</div>
+</section>
+<section style="margin-top: 48px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px"><article class="lift" style="%%CARD%%; padding: 22px; display: flex; flex-direction: column; gap: 8px"><span style="font-family: %%MONO%%; font-size: 11px; letter-spacing: 0.16em; color: %%MUTED%%">01</span><h3 style="%%H%%; font-size: 22px; line-height: 1.25">Two copies, one from each parent</h3><p style="%%P%%">Every marker in your file is a pair. One letter came from each of your parents.</p></article><article class="lift" style="%%CARD%%; padding: 22px; display: flex; flex-direction: column; gap: 8px"><span style="font-family: %%MONO%%; font-size: 11px; letter-spacing: 0.16em; color: %%MUTED%%">02</span><h3 style="%%H%%; font-size: 22px; line-height: 1.25">A fresh coin toss every time</h3><p style="%%P%%">Each child gets one of your two letters at random — which is why siblings differ.</p></article><article class="lift" style="%%CARD%%; padding: 22px; display: flex; flex-direction: column; gap: 8px"><span style="font-family: %%MONO%%; font-size: 11px; letter-spacing: 0.16em; color: %%MUTED%%">03</span><h3 style="%%H%%; font-size: 22px; line-height: 1.25">Tendency, not destiny</h3><p style="%%P%%">Most traits depend on many markers and on life. These squares show odds for one letter.</p></article></section>
+<div style="margin-top: 32px; display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap">
+<span style="%%EYEBROW%%">Sources</span>
+<a href="https://pubmed.ncbi.nlm.nih.gov/18252222/" target="_blank" rel="noopener" class="nudge" style="%%LINK%%">Sturm et al. · eye colour · 2008%%I:arrowur:13:ACCINK%%</a>
+<a href="https://pubmed.ncbi.nlm.nih.gov/19714206/" target="_blank" rel="noopener" class="nudge" style="%%LINK%%">Itan et al. · lactase · 2009%%I:arrowur:13:ACCINK%%</a>
+<a href="https://pubmed.ncbi.nlm.nih.gov/19320537/" target="_blank" rel="noopener" class="nudge" style="%%LINK%%">Brooks et al. · ALDH2 · 2009%%I:arrowur:13:ACCINK%%</a>
+</div>
+</main>
+</div>
+---SCRIPT---
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { m: 0, o: 1 };
+  }
+  renderVals() {
+    const M = [{"name": "Eye colour", "gene": "HERC2 \u00b7 rs12913832", "alleles": ["A", "G"], "you": "AG", "outcomes": {"AA": "Brown most likely", "AG": "Brown or hazel most likely", "GG": "Blue most likely"}, "caveat": "Eye colour involves many genes, so read these as tendencies, not certainties."}, {"name": "Lactose", "gene": "MCM6 \u00b7 rs4988235", "alleles": ["C", "T"], "you": "CT", "outcomes": {"CC": "Likely to lose lactase as an adult", "CT": "Likely to keep digesting milk", "TT": "Likely to keep digesting milk"}, "caveat": "This variant explains lactase persistence mainly in Europe; other variants do the same job elsewhere."}, {"name": "Alcohol flush", "gene": "ALDH2 \u00b7 rs671", "alleles": ["G", "A"], "you": "GG", "outcomes": {"GG": "No flush variant", "GA": "Likely to flush after drinking", "AA": "Strong flush, very little ALDH2 activity"}, "caveat": "One copy of the A allele is usually enough to cause flushing."}];
+    const m = M[this.state.m];
+    const A = m.alleles;
+    const opts = [A[0] + A[0], A[0] + A[1], A[1] + A[1]];
+    const other = opts[this.state.o];
+    const you = m.you;
+    const norm = (a, b) => (A.indexOf(a) <= A.indexOf(b)) ? a + b : b + a;
+    const show = (g) => g[0] + '/' + g[1];
+    const cells = [];
+    [other[0], other[1]].forEach((r) => [you[0], you[1]].forEach((c) => cells.push(norm(r, c))));
+    const counts = {};
+    cells.forEach((g) => { counts[g] = (counts[g] || 0) + 1; });
+    const outcomes = opts.filter((g) => counts[g]).map((g) => ({
+      g: show(g), pct: (counts[g] * 25) + '%', text: m.outcomes[g],
+      segs: [0, 1, 2, 3].map((i) => ({ on: i < counts[g], off: i >= counts[g] }))
+    }));
+    const markers = M.map((x, i) => ({ name: x.name, on: i === this.state.m, off: i !== this.state.m, pick: () => this.setState({ m: i, o: 1 }) }));
+    const others = opts.map((g, i) => ({ g: show(g), on: i === this.state.o, off: i !== this.state.o, pick: () => this.setState({ o: i }) }));
+    return {
+      markers: markers, others: others, gene: m.gene, name: m.name, caveat: m.caveat, youG: show(you),
+      y0: you[0], y1: you[1], o0: other[0], o1: other[1],
+      c0: show(cells[0]), c1: show(cells[1]), c2: show(cells[2]), c3: show(cells[3]), outcomes: outcomes
+    };
+  }
+}

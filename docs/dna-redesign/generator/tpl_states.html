@@ -1,0 +1,81 @@
+<div style="width: 1840px; height: 880px; box-sizing: border-box; padding: 64px; background: %%BG%%; color: %%INK%%; font-family: %%SANS%%; -webkit-font-smoothing: antialiased">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 12px"><span style="%%EYEBROW%%">States · between choosing a file and seeing results</span><h2 style="%%H%%; font-size: 36px; line-height: 1.1">Reading, dropping, and when it goes wrong.</h2></div>
+<p style="%%P%%; max-width: 480px">The moments around the upload are where trust is won or lost, so each one says the promise again: nothing leaves this tab.</p>
+</div>
+<div style="margin-top: 40px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: stretch">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="%%EYEBROW%%">1 · Reading</span>
+<div style="flex: 1; border: 1px solid %%LINE%%; border-radius: 24px; background: %%RAISED%%; padding: 28px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; align-items: center; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: %%ACC%%"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path class="draw" d="m9 12 2 2 4-4"></path></svg><span style="font-size: 15px; font-weight: 500">Reading on this device</span><span style="margin-left: auto; %%MONOS%%; color: %%MUTED%%">myheritage_raw.csv</span></div>
+%%DRIFT:260:3%%
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="%%EYEBROW%%; color: %%INK%%">Matching markers</span><span style="font-family: %%MONO%%; font-size: 12px; color: %%INK2%%; font-variant-numeric: tabular-nums">{{mk}} of 41</span></div>
+<div style="position: relative; height: 4px; border-radius: 999px; background: %%FILL2%%; overflow: hidden"><div style="width: {{pw}}; height: 100%; border-radius: 999px; background: %%ACC%%; position: relative; overflow: hidden"><span class="scan" style="position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent)"></span></div></div>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+<li style="display: flex; align-items: center; gap: 12px"><span style="width: 28px; height: 28px; border-radius: 50%; background: %%INK%%; display: flex; align-items: center; justify-content: center; flex: none">%%I:check:14:BG%%</span><span style="font-size: 14px; font-weight: 500">01 · Read</span><span style="margin-left: auto; %%MONOS%%; font-variant-numeric: tabular-nums">{{lines}} lines</span></li>
+<li style="display: flex; align-items: center; gap: 12px"><span style="position: relative; width: 28px; height: 28px; border-radius: 50%; border: 1px solid %%ACC%%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none"><span class="breathe" style="width: 8px; height: 8px; border-radius: 50%; background: %%ACC%%"></span></span><span style="font-size: 14px; font-weight: 500">02 · Match</span><span style="margin-left: auto; %%MONOS%%; font-variant-numeric: tabular-nums">{{mk}} of 41 markers</span></li>
+<li style="display: flex; align-items: center; gap: 12px"><span style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid %%LINE2%%; box-sizing: border-box; flex: none"></span><span style="font-size: 14px; color: %%INK2%%">03 · Show</span><span style="margin-left: auto; %%MONOS%%; color: %%MUTED%%">Next</span></li>
+</ol>
+<div style="margin-top: auto; padding-top: 16px; border-top: 1px solid %%LINE%%; display: flex; justify-content: space-between; align-items: center; gap: 16px"><span style="font-size: 13px; line-height: 1.45; color: %%INK2%%; max-width: 260px">Network requests since you chose the file</span><span style="font-family: %%MONO%%; font-size: 32px; line-height: 1; color: %%INK%%">0</span></div>
+<button class="ghost" style="%%GHOST%%; align-self: flex-start">%%I:x:14:INK2%%Cancel and forget the file</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="%%EYEBROW%%">2 · Dragging a file over the page</span>
+<div style="flex: 1; border: 1.5px dashed %%ACC%%; border-radius: 24px; background: %%ACCSOFT%%; padding: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center">
+<span class="float" style="width: 72px; height: 72px; border-radius: 50%; background: %%BG%%; border: 1px solid %%LINE%%; display: flex; align-items: center; justify-content: center">%%I:upload:28:INK%%</span>
+<h3 style="%%H%%; font-size: 32px; line-height: 1.15">Drop to read it here</h3>
+<p style="%%P%%; max-width: 340px; color: %%INK2%%">It won't be uploaded — this page has nowhere to send it. The file is read in memory and forgotten when you close the tab.</p>
+<span style="%%CHIP%%; background: %%BG%%">.txt · .csv</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="%%EYEBROW%%">3 · Not a DNA file</span>
+<div style="flex: 1; border: 1px solid %%LINE%%; border-radius: 24px; background: %%RAISED%%; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-start; gap: 12px">%%I:alert:22:INK%%<h3 style="%%H%%; font-size: 26px; line-height: 1.15">That doesn't look like a raw DNA file.</h3></div>
+<p style="%%P%%">We expected one marker per line, from MyHeritage, 23andMe or AncestryDNA. Yours starts like this:</p>
+<pre style="margin: 0; padding: 14px 16px; border-radius: 12px; background: %%FILL2%%; font-family: %%MONO%%; font-size: 12px; line-height: 1.6; color: %%INK2%%; white-space: pre-wrap">Date,Steps,Distance
+2026-11-02,8412,6.1</pre>
+<span style="%%EYEBROW%%">A raw file looks like this</span>
+<pre style="margin: 0; padding: 14px 16px; border-radius: 12px; border: 1px solid %%LINE%%; font-family: %%MONO%%; font-size: 12px; line-height: 1.6; color: %%INK2%%; white-space: pre-wrap"># rsid      chromosome  position   genotype
+rs4988235   2           136608646  AG</pre>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<button class="cta" style="height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: %%ACC%%; color: %%ONACC%%; font-family: %%SANS%%; font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; cursor: pointer">%%I:upload:16:ONACC%%Choose another file</button>
+<button class="ghost" style="%%GHOST%%">Where to get your file</button>
+</div>
+<span style="margin-top: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: %%MUTED%%">%%I:shield:14:ACC%%Nothing was uploaded. The file was only opened in this tab.</span>
+</div>
+</div>
+</div>
+</div>
+---SCRIPT---
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { p: 0.4 + 0.6 * 27 / 41 };
+  }
+  componentDidMount() {
+    const still = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) return;
+    const cycle = 6400, run = 4800;
+    const t0 = Date.now();
+    this.timer = setInterval(() => {
+      this.setState({ p: Math.min(1, ((Date.now() - t0) % cycle) / run) });
+    }, 60);
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+  }
+  renderVals() {
+    const p = this.state.p;
+    const ease = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+    const m = Math.max(0, Math.min(1, (p - 0.4) / 0.6));
+    return {
+      lines: Math.round(612339 * ease(p / 0.4)).toLocaleString('en-US'),
+      mk: String(Math.round(41 * m)),
+      pw: (m * 100).toFixed(1) + '%'
+    };
+  }
+}
