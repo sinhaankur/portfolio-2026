@@ -37,6 +37,13 @@ export function DnaVisualization({ data }: { data: DnaSummary }) {
   // Active L2 section id — the tabs pick one at a time so the page reads as a
   // focused view, not an endless scroll. Defaults to the at-a-glance hero.
   const [active, setActive] = useState<string>("hero")
+  // A marker to open when jumping into the traits view (deep-link from the
+  // highlights grid / chromosome scatter).
+  const [openMarkerId, setOpenMarkerId] = useState<string | null>(null)
+  const openMarker = (id: string) => {
+    setOpenMarkerId(id)
+    pick("dna-traits")
+  }
   // Switching tabs also scrolls back to the top of the panel, so a long previous
   // tab doesn't leave you mid-page on the next one.
   const pick = (id: string) => {
@@ -73,7 +80,7 @@ export function DnaVisualization({ data }: { data: DnaSummary }) {
         <DnaHero
           data={data}
           onOpenTraits={() => pick("dna-traits")}
-          onOpenMarker={() => pick("dna-traits")}
+          onOpenMarker={openMarker}
         />
       </div>
 
@@ -164,7 +171,7 @@ export function DnaVisualization({ data }: { data: DnaSummary }) {
       {hasTraits && (
         <div id="dna-traits" className={`space-y-16 ${show("dna-traits")}`}>
           <DnaRadar traits={data.traits!} />
-          <DnaTraits traits={data.traits!} />
+          <DnaTraits traits={data.traits!} openMarkerId={openMarkerId} />
         </div>
       )}
 
