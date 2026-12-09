@@ -39,22 +39,35 @@ function clean(s: string): string {
 function detectLayout(line: string): {
   delim: string
   chromIdx: number
+  posIdx: number
   rsidIdx: number
   genoIdxs: number[]
 } | null {
   const delim = line.includes("\t") ? "\t" : ","
   const cols = line.split(delim).map(clean)
   if (cols.length < 4) return null
-  // rsid is col 0 in every supported format
+  // rsid is col 0 in every supported format; pos is col 2.
   // AncestryDNA: rsid, chrom, pos, allele1, allele2  (5 cols)
   // others:      rsid, chrom, pos, genotype          (4 cols)
   if (cols.length >= 5 && cols[3].length === 1 && cols[4].length === 1) {
-    return { delim, rsidIdx: 0, chromIdx: 1, genoIdxs: [3, 4] }
+    return { delim, rsidIdx: 0, chromIdx: 1, posIdx: 2, genoIdxs: [3, 4] }
   }
-  return { delim, rsidIdx: 0, chromIdx: 1, genoIdxs: [3] }
+  return { delim, rsidIdx: 0, chromIdx: 1, posIdx: 2, genoIdxs: [3] }
+}
+
+/** Guess the testing provider from the file's header/comment block, for the
+ *  provenance card. Returns a friendly name or undefined. */
+function detectProvider(text: string): string | undefined {
+  const head = text.slice(0, 4000).toLowerCase()
+  if (head.includes("myheritage")) return "MyHeritage"
+  if (head.includes("23andme")) return "23andMe"
+  if (head.includes("ancestry")) return "AncestryDNA"
+  if (head.includes("familytreedna") || head.includes("ftdna")) return "FamilyTreeDNA"
+  return undefined
 }
 
 export function parseRawDna(text: string): ParseResult {
+  const provider = detectProvider(text)
   const lines = text.split(/\r?\n/)
   const counts = new Map<string, number>()
   const het = new Map<string, number>()
@@ -62,6 +75,7 @@ export function parseRawDna(text: string): ParseResult {
   const SAMPLE_SIZE = 1200
   const sample: { c: string; g: string }[] = []
   const traits: Record<string, string> = {}
+  const markerLoci: Record<string, { chr: string; pos: number }> = {}
   let total = 0
   let layout: ReturnType<typeof detectLayout> | null = null
 
@@ -87,7 +101,11 @@ export function parseRawDna(text: string): ParseResult {
     if (!chrom || !geno) continue
 
     if (TRAIT_RSIDS[rsid.toLowerCase()] && /^[ACGT]{2}$/.test(geno)) {
-      traits[TRAIT_RSIDS[rsid.toLowerCase()]] = geno
+      const markerId = TRAIT_RSIDS[rsid.toLowerCase()]
+      traits[markerId] = geno
+      // Capture where this marker sits, straight from the user's own file.
+      const pos = parseInt(cols[layout.posIdx] ?? "", 10)
+      if (chrom && Number.isFinite(pos)) markerLoci[markerId] = { chr: chrom, pos }
     }
 
     counts.set(chrom, (counts.get(chrom) || 0) + 1)
@@ -131,16 +149,19 @@ export function parseRawDna(text: string): ParseResult {
     ok: true,
     summary: {
       meta: {
-        source: "Your uploaded raw DNA",
+        source: provider ? `${provider} file` : "Your uploaded raw DNA",
         derivedAt: new Date().toISOString(),
         totalSnps: total,
         note:
           "Processed entirely in your browser. Your file was never uploaded, stored, or sent anywhere.",
+        provider,
+        markersFound: Object.keys(traits).length,
       },
       chromosomes,
       genotypeClasses,
       sample,
       traits,
+      markerLoci,
     },
   }
 }

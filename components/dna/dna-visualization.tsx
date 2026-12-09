@@ -70,7 +70,11 @@ export function DnaVisualization({ data }: { data: DnaSummary }) {
 
       {/* Hero / At-a-glance */}
       <div className={show("hero")}>
-        <DnaHero data={data} showNav={false} />
+        <DnaHero
+          data={data}
+          onOpenTraits={() => pick("dna-traits")}
+          onOpenMarker={() => pick("dna-traits")}
+        />
       </div>
 
       {/* How to read it — Blender diagram + legend */}
