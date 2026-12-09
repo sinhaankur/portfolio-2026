@@ -18,14 +18,15 @@ import { Globe } from "lucide-react"
 import { normalizeGenotype } from "@/lib/dna-traits"
 import { DnaJourney } from "./dna-journey"
 
-// R3F globe is lazy — never blocks the section's first paint, and only the
-// bytes load if the visitor actually opens it.
-const DnaMigrationGlobe = dynamic(
-  () => import("./dna-migration-globe").then((m) => ({ default: m.DnaMigrationGlobe })),
+// The designed dot-globe (from the "Read your DNA" board) — a quiet orthographic
+// hemisphere with the early migration routes. Lazy so its ~100 KB of geometry
+// only loads when the section's "show the globe" toggle mounts it.
+const DnaDotGlobe = dynamic(
+  () => import("./dna-dot-globe").then((m) => ({ default: m.DnaDotGlobe })),
   {
     ssr: false,
     loading: () => (
-      <div className="grid h-[52vh] min-h-[360px] w-full place-items-center rounded-2xl border border-border bg-[#05070d] font-mono text-[10px] tracking-widest uppercase text-white/50">
+      <div className="grid aspect-square w-full max-w-[520px] mx-auto place-items-center rounded-2xl border border-border bg-card/40 font-mono text-[10px] tracking-widest uppercase text-muted-foreground">
         Loading globe…
       </div>
     ),
@@ -103,6 +104,25 @@ export const CHAPTERS: OriginChapter[] = [
 /** The shared out-of-Africa root, drawn for everyone. */
 export const HUMAN_ROOT: LatLng = [2, 37] // East Africa (Rift Valley)
 
+/** Map the panel's genes onto the design globe's five fixed markers. The East-
+ *  Africa origin is shown for everyone; LCT + HERC2 light up when carried; EDAR
+ *  and Sahul are the design's two "shown for contrast" points (not in the panel),
+ *  surfaced once the person carries at least one later-arising variant. */
+function globeMarkersFor(genes: Set<string>): import("./dna-dot-globe").GlobeMarker[] {
+  const carriesSomething = genes.size > 0
+  const m: import("./dna-dot-globe").GlobeMarker[] = [
+    { at: "origin", label: "East Africa · shared origin", carried: true, side: "right" },
+  ]
+  if (genes.has("MCM6")) m.push({ at: "lct", label: "LCT · you carry it", carried: true, side: "left" })
+  if (genes.has("HERC2")) m.push({ at: "herc2", label: "HERC2 · you carry it", carried: true, side: "right" })
+  // The two contrast points the design shows — only once there's a story to frame.
+  if (carriesSomething) {
+    m.push({ at: "edar", label: "EDAR · shown for contrast", carried: false, side: "below" })
+    m.push({ at: "sahul", label: "Sahul · shown for contrast", carried: false, side: "below" })
+  }
+  return m
+}
+
 export function DnaOrigins({ traits }: { traits: Record<string, string> }) {
   const chapters = useMemo(
     () =>
@@ -156,10 +176,7 @@ export function DnaOrigins({ traits }: { traits: Record<string, string> }) {
       {chapters.length > 0 && (
         <div className="mb-6">
           {showGlobe ? (
-            <DnaMigrationGlobe
-              root={HUMAN_ROOT}
-              chapters={chapters.map((c) => ({ origin: c.origin, spreadTo: c.spreadTo }))}
-            />
+            <DnaDotGlobe markers={globeMarkersFor(new Set(chapters.map((c) => c.gene)))} />
           ) : (
             <button
               type="button"

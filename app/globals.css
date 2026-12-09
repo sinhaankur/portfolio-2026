@@ -438,6 +438,38 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* DNA dot-globe (components/dna/dna-dot-globe.tsx) — theme tokens so the one
+   inline SVG recolours for light + dark, plus the marching-route + marker-pulse
+   motion. Palette from the "Read your DNA" design board. */
+:root {
+  --dna-globe-hi: #f7f7f2;
+  --dna-globe-mid: #efefe8;
+  --dna-globe-lo: #e4e4dc;
+  --dna-globe-ring: #c9c9c1;
+  --dna-globe-grat: #dcdcd5;
+  --dna-globe-dot: #2a2925;
+  --dna-globe-route: #4a4a45;
+  --dna-accent: #cf9a2c;
+}
+.dark {
+  --dna-globe-hi: #1a1a18;
+  --dna-globe-mid: #121211;
+  --dna-globe-lo: #0c0c0b;
+  --dna-globe-ring: #34342f;
+  --dna-globe-grat: #1f1f1d;
+  --dna-globe-dot: #f5f5f0;
+  --dna-globe-route: #b4b4ac;
+  --dna-accent: #e9b545;
+}
+@keyframes dna-globe-march {
+  to { stroke-dashoffset: -26; }
+}
+@keyframes dna-globe-pulse {
+  0%   { opacity: 0.5; transform-box: fill-box; transform-origin: center; transform: scale(0.7); }
+  70%  { opacity: 0; transform: scale(1.6); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+
 /* Universe engine — engine fade-in on mount. Smooths the handoff from the
    StaticStarfield loading fallback to the live R3F scene so the engine
    appears intentional rather than "the heavy thing finally loaded." */
