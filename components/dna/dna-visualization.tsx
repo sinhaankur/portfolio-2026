@@ -16,6 +16,7 @@ import { DnaPlan } from "./dna-plan"
 import { DnaOrigins } from "./dna-origins"
 import { DnaBodyType } from "./dna-body-type"
 import { DnaCompare } from "./dna-compare"
+import { DnaRadarCopies } from "./dna-radar-copies"
 import { DnaHero } from "./dna-hero"
 import { DnaTabs } from "./dna-tabs"
 import { DnaStudy } from "./dna-study"
@@ -163,8 +164,10 @@ export function DnaVisualization({ data }: { data: DnaSummary }) {
         </div>
       )}
 
-      {/* You vs. the average — put the numbers in human context */}
-      <div id="dna-compare" className={show("dna-compare")}>
+      {/* You vs. the average — lead with the copies radar (per-variant, vs a
+          switchable population), then the diversity + standouts detail below. */}
+      <div id="dna-compare" className={`space-y-14 ${show("dna-compare")}`}>
+        {hasTraits && <DnaRadarCopies traits={data.traits!} />}
         <DnaCompare data={data} />
       </div>
 

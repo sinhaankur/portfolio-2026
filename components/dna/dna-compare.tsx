@@ -81,16 +81,15 @@ export function DnaCompare({ data }: { data: DnaSummary }) {
   return (
     <section>
       <div className="mb-3 flex items-center gap-3">
-        <span aria-hidden className="block h-px w-10 bg-accent" />
-        <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-accent">You vs. average</span>
+        <span aria-hidden className="block h-px w-10 bg-accent/60" />
+        <span className="font-mono text-[10px] tracking-[0.25em] uppercase text-muted-foreground">And across your whole file</span>
       </div>
-      <h2 className="font-display text-3xl font-light leading-[1.05] tracking-[-0.01em] md:text-[2.6rem]">
-        Where you sit, next to everyone else.
+      <h2 className="font-display text-2xl font-light leading-[1.1] tracking-[-0.01em] md:text-[2rem]">
+        Diversity, and where you stand out.
       </h2>
       <p className="mt-3 mb-8 max-w-2xl font-sans text-sm md:text-[15px] text-foreground/70 leading-relaxed">
-        Your letters only mean something in context — not better or worse, just
-        how common your version is. And &ldquo;average&rdquo; changes a lot
-        depending on who you compare with.
+        Beyond those seven variants: how varied your whole file is, and how many
+        of its calls are the less-common form — not better or worse, just rarer.
       </p>
 
       <div className="grid md:grid-cols-2 gap-5">
