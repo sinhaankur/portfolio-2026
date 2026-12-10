@@ -27,6 +27,8 @@ const ROUTES = [
   ["/lab/celestial/", 9000],
   ["/lab/cognitive-twin/", 2500],
   ["/lab/cognitive-twin/brain/", 2500],  // "Vera's brain, made visible" — interactive net + RAG
+  ["/lab/diya/", 4000],               // WebGL-craft learning path (noindex/unlisted): the 3D diya
+  ["/lab/diya-journey/", 5000],       // WebGL-craft learning path (noindex/unlisted): scroll-camera journey
   ["/lab/firmament/", 3000],
   ["/lab/helion-drift/", 6000],      // the game (unlisted while play-tested; title screen over a live scene)
   ["/lab/mars-hawc/", 8000],         // Mars HAWC — self-contained static game bundle in an iframe (three.js + dc-runtime, all vendored)
@@ -39,6 +41,7 @@ const ROUTES = [
   ["/lab/pythagoras/", 4000],
   ["/lab/bell-curve/", 4000],
   ["/lab/logarithms/", 4000],
+  ["/lab/shader-lab/", 4000],         // WebGL-craft learning path (noindex/unlisted): first fragment shader
   ["/lab/star-cleaver/", 4000],       // legacy redirect → /lab (helion-drift removed 2026-10-12)
   ["/lab/terrain/", 8000],            // 3D tiles terrain
   ["/lab/unhosted/", 2500],
