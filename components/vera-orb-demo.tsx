@@ -133,6 +133,17 @@ export function VeraOrbDemo() {
   // shows "warming her voice…" rather than a frozen wait.
   useEffect(() => {
     if (typeof window === "undefined") return
+    // Do NOT auto-download the ~80MB voice model on phones / low-memory devices:
+    // an ONNX model that large blows a mobile Safari tab's memory budget and the
+    // page crashes ("A problem repeatedly occurred"). On a phone we wait until the
+    // user actually taps to hear her — desktop still warms it eagerly below.
+    const coarse = window.matchMedia?.("(pointer: coarse)")?.matches
+    const lowMem = typeof (navigator as any).deviceMemory === "number" && (navigator as any).deviceMemory <= 4
+    const narrow = window.innerWidth < 820
+    if (coarse || lowMem || narrow) {
+      setVoiceStatus(window.speechSynthesis ? "browser" : "unavailable")
+      return
+    }
     let cancelled = false
     const t = setTimeout(() => {
       setVoiceStatus("loading")
