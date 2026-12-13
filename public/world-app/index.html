@@ -2201,8 +2201,17 @@ class Component extends DCLogic {
     const up = this.trip && this.trip.kind === 'drop' ? 1 : 0;
     const pk = !moving && !this.riding && !up; this.armL.rotation.z += ((up ? -2.4 : pk ? -0.4 : -0.08) - this.armL.rotation.z) * kk; this.armR.rotation.z += ((up ? 2.4 : pk ? 0.4 : 0.08) - this.armR.rotation.z) * kk;
     { const fL = this.armL.userData.fore, fR = this.armR.userData.fore, fz = pk ? 1.05 : 0, fx = this.riding ? 0 : -0.3; fL.rotation.z += (fz - fL.rotation.z) * kk; fR.rotation.z += (-fz - fR.rotation.z) * kk; fL.rotation.x += (fx - fL.rotation.x) * kk; fR.rotation.x += (fx - fR.rotation.x) * kk; if (this.lift) this.lift.position.y += ((this.riding ? 0.03 : 0.172) - this.lift.position.y) * kk; }
-    this.fig.position.y = moving ? (0.5 + 0.5 * Math.cos(2 * this.phase)) * 0.04 : (Math.sin(now / 500) + 1) * 0.012;
-    { const sq = moving && !this.riding ? Math.cos(2 * this.phase) * 0.03 : Math.sin(now / 500) * 0.01; this.fig.scale.set(1.08 * (1 - sq * 0.5), 1.08 * (1 + sq), 1.08 * (1 - sq * 0.5)); }
+    this.fig.position.y = moving ? (0.5 + 0.5 * Math.cos(2 * this.phase)) * 0.04 : (Math.sin(now / 760) + 1) * 0.022;
+    { const sq = moving && !this.riding ? Math.cos(2 * this.phase) * 0.03 : Math.sin(now / 760) * 0.028; this.fig.scale.set(1.08 * (1 - sq * 0.5), 1.08 * (1 + sq), 1.08 * (1 - sq * 0.5)); }
+    // idle LIFE — while standing, a slow chest lift + the faintest head sway, so
+    // Ankur reads as alive, not a statue (like danielyesung's figure). Fades with
+    // movement; skipped while riding.
+    if (this.head && !this.riding) {
+      const alive = (!this.intro && this.dropped) ? 1 : 0, br = Math.sin(now / 760);
+      const want = alive && !moving ? 1 : 0; this.breath = (this.breath || 0) + (want - (this.breath || 0)) * (1 - Math.exp(-dt * 2.5));
+      this.head.rotation.z = br * 0.02 * this.breath;
+      this.head.position.y = (this.head.userData.y0 != null ? this.head.userData.y0 : (this.head.userData.y0 = this.head.position.y)) + br * 0.01 * this.breath;
+    }
     { const lift = moving && !this.riding ? 0.035 : 0, c = Math.cos(this.phase); this.legL.position.y += (0.36 + Math.max(0, -c) * lift - this.legL.position.y) * kk; this.legR.position.y += (0.36 + Math.max(0, c) * lift - this.legR.position.y) * kk; }
     if (this.fig.rotation.order !== 'YXZ') this.fig.rotation.order = 'YXZ';
     const walkK = moving && !this.riding ? 1 : 0; this.fig.rotation.z += (walkK * Math.sin(this.phase) * 0.05 - this.fig.rotation.z) * kk; this.fig.rotation.x += (walkK * (speed > 4 ? 0.14 : 0.07) - this.fig.rotation.x) * kk;
