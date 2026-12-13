@@ -556,7 +556,11 @@ class Component extends DCLogic {
     };
     this.onBlur = () => { this.keys = {}; };
     window.addEventListener('keydown', this.onKey); window.addEventListener('keyup', this.onKey); window.addEventListener('blur', this.onBlur);
-    try { if (!localStorage.getItem('ankur-world-settings') && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { this.calm = true; this.setState({ settings: Object.assign({}, this.state.settings, { calm: true }) }); } } catch (e) {}
+    // Note: we deliberately do NOT auto-enable "calm" from prefers-reduced-motion.
+    // Reduced-motion is about jarring UI animation, not a gentle ambient diorama —
+    // auto-calm froze the traffic (a bus stuck mid-road), boats, clouds and micro
+    // details on mobile (iOS Low Power Mode reports reduced-motion), which reads as
+    // BROKEN, not calm. Calm stays available as a manual toggle in Settings.
     this.boot();
   }
   componentWillUnmount() {
