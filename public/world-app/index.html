@@ -738,15 +738,18 @@ class Component extends DCLogic {
     const tier = this.tier = (TOUCH && (small || mem <= 4)) || mem <= 2 || cores <= 2 ? 0 : (TOUCH || mem <= 4 || cores <= 4) ? 1 : 2; if (tier < 2) this.setState({ lowFx: true });
     const r = this.renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: !TOUCH, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, [1.5, 1.75, 2][tier])); r.setClearColor(new T.Color(C.fog), 1);
-    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; if (T.ACESFilmicToneMapping) { r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; }
+    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; if (T.ACESFilmicToneMapping) { r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.16; }
     const cv = r.domElement; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
     this.host.appendChild(cv); this.initPost();
     const sc = this.scene = new T.Scene(); sc.fog = new T.Fog(new T.Color(C.fog), 70, 155);
     this.world = new T.Group(); sc.add(this.world);
     this.cam = new T.OrthographicCamera(-10, 10, 10, -10, 1, 400);
     const k = parseInt(T.REVISION, 10) < 155 ? 1 / Math.PI : 1;
-    sc.add(new T.HemisphereLight(0xffe9d2, 0x46557a, 1.05 * k)); { const rim = new T.DirectionalLight(0x9fc4ff, 0.55 * k); rim.position.set(14, 10, -16); sc.add(rim); }
-    const sun = this.sun = new T.DirectionalLight(0xffd09a, 3.9 * k);
+    // Premium lighting: a warmer, stronger KEY sun + a slightly cooler, dimmer
+    // ambient FILL so forms get real light-to-shade contrast (shadows read deep
+    // and cool, pairing with the AO), plus a touch more cool RIM for edge pop.
+    sc.add(new T.HemisphereLight(0xffe4cf, 0x3b4a72, 0.92 * k)); { const rim = new T.DirectionalLight(0xacccff, 0.7 * k); rim.position.set(14, 10, -16); sc.add(rim); }
+    const sun = this.sun = new T.DirectionalLight(0xffcf93, 4.4 * k);
     sun.castShadow = true; { const sm = Math.min(this.tier > 1 ? 4096 : 2048, r.capabilities.maxTextureSize || 2048); sun.shadow.mapSize.set(sm, sm); }
     Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 90 });
     sun.shadow.radius = 2.5; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sc.add(sun); sc.add(sun.target);
