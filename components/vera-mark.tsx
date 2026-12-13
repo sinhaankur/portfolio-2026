@@ -41,7 +41,7 @@ export function VeraMark({
   return (
     <div
       className={`vera-siri ${on ? "vera-siri--on" : ""} vera-siri--${phase} ${liveWave ? "vera-siri--live-wave" : ""} ${className}`}
-      style={{ width: size, height: size, position: "relative", isolation: "isolate", ...liveWave }}
+      style={{ width: size, height: size, position: "relative", ...liveWave }}
       role="img"
       aria-label="Vera"
     >
@@ -98,6 +98,19 @@ export function VeraMark({
 
       <style>{`
         .vera-siri { display:inline-block; border-radius:50%; }
+        /* Fade the whole orb (glow included) to transparent at a circular edge, so
+           the blurred halo/bloom never paints a hard SQUARE on a dark background.
+           The mask is wider than the body so the soft outer glow still breathes. */
+        .vera-siri::after{
+          content:""; position:absolute; inset:-45%; border-radius:50%; pointer-events:none;
+          -webkit-mask: radial-gradient(circle at 50% 50%, #000 58%, rgba(0,0,0,0) 72%);
+                  mask: radial-gradient(circle at 50% 50%, #000 58%, rgba(0,0,0,0) 72%);
+        }
+        /* apply the same circular fade to the element's own paint region */
+        .vera-siri{
+          -webkit-mask: radial-gradient(circle at 50% 50%, #000 62%, rgba(0,0,0,0) 78%);
+                  mask: radial-gradient(circle at 50% 50%, #000 62%, rgba(0,0,0,0) 78%);
+        }
         .vs-bloom {
           position:absolute; inset:-14%; border-radius:50%;
           background: radial-gradient(circle at 50% 50%,

@@ -47,6 +47,28 @@ let audioCtx: AudioContext | null = null
  *      fallback can also speak later even outside a fresh gesture.
  * Safe to call repeatedly.
  */
+/**
+ * Whether to even attempt Kokoro (her real voice) on this device. On iOS/Safari
+ * the threaded-WASM runtime can't initialise without COOP/COEP headers a static
+ * host can't set, so the load fails after a long wait. On those devices we skip
+ * straight to the browser voice so she speaks INSTANTLY and reliably. Desktop
+ * (and anything with WebGPU) gets her real voice.
+ */
+export function shouldUseKokoro(): boolean {
+  if (typeof window === "undefined") return false
+  try {
+    const nav = navigator as Navigator & { gpu?: unknown; maxTouchPoints?: number }
+    if (nav.gpu) return true // WebGPU path doesn't need the threaded wasm
+    const ua = nav.userAgent || ""
+    const iOS = /iPad|iPhone|iPod/.test(ua) || (nav.platform === "MacIntel" && (nav.maxTouchPoints ?? 0) > 1)
+    const safari = /^((?!chrome|android|crios|fxios).)*safari/i.test(ua)
+    const coarse = window.matchMedia?.("(pointer: coarse)")?.matches
+    // the combination that fails: no WebGPU + (iOS or mobile Safari)
+    if (iOS || (safari && coarse)) return false
+    return true
+  } catch { return true }
+}
+
 export function unlockAudio() {
   if (typeof window === "undefined") return
   // (1) the AudioContext is the real gate — resume it and make a silent tick
@@ -103,6 +125,15 @@ export function loadKokoro(onProgress?: (p: number) => void): Promise<KokoroTTS 
     if (typeof window === "undefined") return null
     try {
       const mod = await import("kokoro-js")
+      // Best-effort single-threaded WASM (no SharedArrayBuffer / COOP-COEP needed).
+      // On a static host this still can't be fully forced through the bundle, so on
+      // Safari/iOS Kokoro can fail to init — callers route mobile to the browser voice
+      // instead (see shouldUseKokoro), so she always speaks. Desktop uses Kokoro fully.
+      try {
+        const env = (mod as unknown as { env?: { backends?: { onnx?: { wasm?: Record<string, unknown> } } } }).env
+        const wasm = env?.backends?.onnx?.wasm
+        if (wasm) { wasm.numThreads = 1; wasm.proxy = false }
+      } catch { /* ignore */ }
       const KokoroTTSClass = (mod as unknown as { KokoroTTS: { from_pretrained: (id: string, o: object) => Promise<KokoroTTS> } }).KokoroTTS
       const device = "gpu" in navigator ? "webgpu" : "wasm"
       const tts = await KokoroTTSClass.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {

@@ -9,7 +9,7 @@ import {
 } from "@/lib/webllm-engine"
 // unlockAudio is a tiny sync helper — the heavy Kokoro model it belongs to is
 // still loaded lazily (dynamic import inside the module's own functions).
-import { unlockAudio, speakKokoro, stopKokoro } from "@/lib/kokoro-voice"
+import { unlockAudio, speakKokoro, stopKokoro, shouldUseKokoro } from "@/lib/kokoro-voice"
 
 // Vera's voice, distilled for a tiny on-device model: FEW short rules it can
 // actually follow. The real system_dna is richer; this is the on-page taste.
@@ -217,10 +217,14 @@ export function VeraOrbDemo() {
     window.speechSynthesis?.cancel()
     // first time only: her voice model may still be downloading — show a gentle
     // "warming her voice" hint so the gap before she first speaks isn't silent.
-    if (!voiceReady.current) setVoiceWarming(true)
+    // On devices where her real voice can't load (iOS/mobile Safari — threaded
+    // WASM needs headers a static host can't set), skip the long failing attempt
+    // and speak instantly in the browser voice so there's never a silent wait.
+    const tryHerVoice = shouldUseKokoro()
+    if (tryHerVoice && !voiceReady.current) setVoiceWarming(true)
     // onAudioStart fires the instant audio begins → the caller starts the text
     // reveal then, keeping text and voice in lock-step even on a slow first load.
-    const spokeInHerVoice = await speakKokoro(text, 0.92, onAudioStart)
+    const spokeInHerVoice = tryHerVoice ? await speakKokoro(text, 0.92, onAudioStart) : false
     setVoiceWarming(false)
     if (spokeInHerVoice) { voiceReady.current = true; setVoiceStatus("ready"); return }
     // her real voice didn't play — reflect the fallback in the status so the user
