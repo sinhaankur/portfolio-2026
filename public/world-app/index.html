@@ -18,6 +18,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #d9c3a6; }
 a { color: #b8402f; }
 a:hover { color: #8f2f22; }
+@keyframes tc-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* ── Mobile HUD, designed as one system ──────────────────────────────────────
    The inline-positioned panels clip under the nav on phones. On narrow screens
@@ -183,6 +184,16 @@ a:hover { color: #8f2f22; }
 
   <sc-if value="{{ failed }}" hint-placeholder-val="{{ false }}">
     <div style="position:absolute;inset:0;display:grid;place-items:center;padding:24px;pointer-events:none"><p style="margin:0;max-width:34ch;text-align:center;font-size:16px;font-weight:600">The 3D world couldn't load in this browser. The passport and work list still open everything.</p></div>
+  </sc-if>
+
+  <!-- Opening title card — over the wide establishing shot, before the zoom-in. -->
+  <sc-if value="{{ titleCard }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;display:grid;place-items:center;padding:24px;pointer-events:none;z-index:7">
+      <div style="text-align:center;animation:tc-in 1s cubic-bezier(.16,1,.3,1) both">
+        <div style="font-size:clamp(30px,6vw,52px);font-weight:800;letter-spacing:-0.03em;color:#2b2622;text-shadow:0 2px 18px rgba(255,250,243,0.6)">Ankur Sinha</div>
+        <div style="margin-top:8px;font-size:clamp(14px,2.4vw,18px);font-weight:600;color:#5d554c;text-shadow:0 1px 12px rgba(255,250,243,0.6)">a small world of where I've worked</div>
+      </div>
+    </div>
   </sc-if>
 
   <sc-if value="{{ settingsOpen }}" hint-placeholder-val="{{ false }}">
@@ -2224,9 +2235,20 @@ class Component extends DCLogic {
 
     let fx = P.x, fz = P.z, zf = 1;
     if (this.intro) {
-      const p = clamp((now - this.intro.t0) / 2800, 0, 1), w = p < 0.32 ? 1 : 1 - easeIO((p - 0.32) / 0.68);
-      fx = lerp(P.x, 0, w); fz = lerp(P.z, 0, w); zf = lerp(1, this.fitZoom(), w);
-      if (p >= 1) { this.intro = null; this.dropIn(); }
+      // Cinematic opening (danielyesung-style): HOLD a wide establishing shot of
+      // the whole world (avatar hidden, a name/tagline card over it), then ZOOM
+      // down into the first city and hand over control.
+      const HOLD = 2.5, ZOOM = 1.6, el = (now - this.intro.t0) / 1000;
+      const wide = this.fitZoom(), cityZoom = 1;      // zoomed-in = the play zoom (1)
+      if (el < HOLD) {                                 // phase 1: composed wide hero shot
+        fx = lerp(P.x, 0, 1); fz = lerp(P.z, 0, 1); zf = wide;
+        if (!this.state.titleCard) this.setState({ titleCard: true });
+      } else {                                         // phase 2: ease the zoom in
+        const z = easeIO(clamp((el - HOLD) / ZOOM, 0, 1));
+        fx = lerp(0, P.x, z); fz = lerp(0, P.z, z); zf = lerp(wide, cityZoom, z);
+        if (this.state.titleCard) this.setState({ titleCard: false });
+        if (z >= 1) { this.intro = null; this.dropIn(); }
+      }
     }
     if (moving) this.panT.set(0, 0, 0);
     this.pan.lerp(this.panT, 1 - Math.exp(-dt * 4));
@@ -2403,6 +2425,7 @@ class Component extends DCLogic {
       bootRows: ISL.map((x, i) => { const done = loaded >= i + 2, now = loaded === i + 1; return { city: x.city, local: x.local, status: done ? 'Built' : now ? 'Building…' : 'Waiting', ink: done ? '#3d8a55' : '#a3978a' }; }),
       enter: this.enter,
       marks, bubble: s.bubble, npcSay: s.npcSay || '',
+      titleCard: !!s.titleCard,
       nearOpen: !!(s.near && !s.panel && !s.bubble),
       nearLabel: s.near ? 'Open ' + s.near.name : '',
       nearGo: () => { const n = this.state.near; if (n) { this.openItem(n.kind, n.id); } },
