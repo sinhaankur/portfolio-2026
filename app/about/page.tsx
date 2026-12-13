@@ -5,6 +5,7 @@ import { ObfuscatedEmail } from "@/components/obfuscated-email"
 import { canonicalPath } from "@/lib/seo"
 import { Footer } from "@/components/footer"
 import { LinkedInBadge } from "@/components/linkedin-badge"
+import { Reveal } from "@/components/reveal"
 
 export const metadata: Metadata = {
   ...canonicalPath("/about"),
@@ -51,6 +52,7 @@ export default function AboutPage() {
         {/* Photo. Currently the 2004 origin photo (the kid at the CRT — the
             through-line). To use a proper headshot instead, drop it at
             public/img/about/ankur.webp and change the src below to it. */}
+        <Reveal>
         <figure className="m-0">
           <div className="overflow-hidden rounded-2xl border border-border bg-secondary/20">
             <img
@@ -69,8 +71,9 @@ export default function AboutPage() {
             Ankur Sinha · &apos;04
           </figcaption>
         </figure>
+        </Reveal>
 
-        <div>
+        <Reveal delay={0.1} className="min-w-0">
           <p className="font-mono text-[10px] tracking-widest uppercase text-foreground/45 mb-3">About</p>
           <h1 className="font-display text-3xl md:text-5xl font-light tracking-[-0.02em] leading-[1.06] mb-6">
             Ankur Sinha
@@ -114,11 +117,12 @@ export default function AboutPage() {
           <div className="mt-8 max-w-sm">
             <LinkedInBadge />
           </div>
-        </div>
+        </Reveal>
       </div>
 
       {/* Family — the people behind the work. His father's research archive and
           the page for his mother (for whom the Cognitive Twin was built). */}
+      <Reveal>
       <section className="mt-16 md:mt-24 pt-10 border-t border-border">
         <p className="font-mono text-[10px] tracking-widest uppercase text-foreground/45 mb-6">Family</p>
         <div className="grid sm:grid-cols-2 gap-4">
@@ -159,6 +163,7 @@ export default function AboutPage() {
           </Link>
         </div>
       </section>
+      </Reveal>
       </main>
 
       {/* Full footer so About is a real hub, not a stop — onward to Works, Lab,

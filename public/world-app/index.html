@@ -1988,10 +1988,10 @@ class Component extends DCLogic {
   season(k) {
     const m = new Date().getMonth(), inR = (a, b) => a <= b ? m >= a && m <= b : m >= a || m <= b; // 0 = Jan
     if (k === 'yyz') return inR(11, 1) ? { name: 'Winter', wx: [71, 18] } : inR(2, 4) ? { name: 'Spring', wx: [2, 16] } : inR(5, 7) ? { name: 'Summer', wx: [1, 12] } : { name: 'Autumn', wx: [3, 26] };
-    if (k === 'blr') return inR(5, 8) ? { name: 'Monsoon', wx: [61, 14] } : inR(2, 4) ? { name: 'Summer', wx: [1, 10] } : inR(9, 10) ? { name: 'Post-monsoon', wx: [3, 10] } : { name: 'Winter', wx: [1, 9] };
+    if (k === 'blr') return inR(5, 8) ? { name: 'Monsoon', wx: [61, 14] } : inR(2, 4) ? { name: 'Summer', wx: [1, 10] } : inR(9, 10) ? { name: 'Post-monsoon', wx: [3, 10] } : { name: 'Cool & dry', wx: [1, 9] };
     if (k === 'goa') return inR(5, 8) ? { name: 'Monsoon', wx: [63, 22] } : inR(2, 4) ? { name: 'Summer', wx: [1, 12] } : { name: 'Beach season', wx: [0, 10] };
-    if (k === 'maa') return inR(9, 11) ? { name: 'Northeast monsoon', wx: [61, 16] } : inR(3, 5) ? { name: 'Peak summer', wx: [0, 12] } : inR(6, 8) ? { name: 'Southwest monsoon', wx: [3, 14] } : { name: 'Winter', wx: [1, 12] };
-    return inR(5, 8) ? { name: 'Peak summer', wx: [0, 14] } : inR(10, 2) ? { name: 'Winter', wx: [0, 12] } : { name: 'Warm season', wx: [1, 12] };
+    if (k === 'maa') return inR(9, 11) ? { name: 'Northeast monsoon', wx: [61, 16] } : inR(3, 5) ? { name: 'Peak summer', wx: [0, 12] } : inR(6, 8) ? { name: 'Southwest monsoon', wx: [3, 14] } : { name: 'Dry & mild', wx: [1, 12] };
+    return inR(5, 8) ? { name: 'Peak summer', wx: [0, 14] } : inR(10, 2) ? { name: 'Mild season', wx: [0, 12] } : { name: 'Warm season', wx: [1, 12] };
   }
   seasonCol(c) {
     const k = this.curKey, s = this.season(k).name;
