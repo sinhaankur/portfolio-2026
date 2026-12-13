@@ -2201,7 +2201,14 @@ class Component extends DCLogic {
         if (mv > 1e-4) { moving = true; this.faceT = Math.atan2(P.x - ox, P.z - oz); this.stuck = 0; this.idle = 0; }
         else if (this.path) { this.stuck += dt; if (this.stuck > 0.35) { this.path = null; this.onArrive = null; } }
       }
-      P.y = this.groundY(P.x, P.z);
+      { const gy = this.groundY(P.x, P.z), prevY = this._gy != null ? this._gy : gy;
+        // CLIMBING feel: when the ground rises as he walks (steps/slopes), register
+        // the rate of ascent so the figure lifts/leans into each step instead of
+        // gliding smoothly up a ramp. Descent is let go gently (gravity-ish).
+        const rise = gy - prevY;
+        if (rise > 0.004 && moving && !this.riding) this.climb = Math.min(1, (this.climb || 0) + rise * 14);
+        this.climb = (this.climb || 0) * Math.exp(-dt * 6);     // decays back to 0
+        this._gy = gy; P.y = gy; }
       this.tourTick(now); this.checkBoat(now); const ride = !!this.state.ride && !this.boatT && this.avatar.visible; if (ride !== !!this.riding) { this.riding = ride; this.bike.visible = ride; this.engine(ride); if (ride) this.blip(120, 60, 0.35, 'sawtooth', 0.04); }
       const ck = this.cityAt(P.x); if (ck !== this.curCity) this.arrive(ck, now);
     }
@@ -2228,7 +2235,12 @@ class Component extends DCLogic {
     }
     { const lift = moving && !this.riding ? 0.035 : 0, c = Math.cos(this.phase); this.legL.position.y += (0.36 + Math.max(0, -c) * lift - this.legL.position.y) * kk; this.legR.position.y += (0.36 + Math.max(0, c) * lift - this.legR.position.y) * kk; }
     if (this.fig.rotation.order !== 'YXZ') this.fig.rotation.order = 'YXZ';
-    const walkK = moving && !this.riding ? 1 : 0; this.fig.rotation.z += (walkK * Math.sin(this.phase) * 0.05 - this.fig.rotation.z) * kk; this.fig.rotation.x += (walkK * (speed > 4 ? 0.14 : 0.07) - this.fig.rotation.x) * kk;
+    const walkK = moving && !this.riding ? 1 : 0, clb = this.climb || 0;
+    // climbing: lean INTO the slope + a bigger step-up bounce, so stairs read as
+    // steps taken, not a slide up a ramp. clb is the ascent intensity (0..1).
+    this.fig.rotation.z += (walkK * Math.sin(this.phase) * 0.05 - this.fig.rotation.z) * kk;
+    this.fig.rotation.x += (walkK * (speed > 4 ? 0.14 : 0.07) + clb * 0.22 - this.fig.rotation.x) * kk;
+    if (clb > 0.01 && this.lift) this.lift.position.y += Math.abs(Math.sin(this.phase)) * clb * 0.09;  // step-up push
     if (this.head) this.head.rotation.z = walkK * -Math.sin(this.phase) * 0.04;
     if (this.prints) this.prints.forEach(p => { if (p.t0 != null) { const a = (now - p.t0) / 5000; p.m.material.opacity = Math.max(0, 0.3 * (1 - a)); if (a >= 1) { p.t0 = null; p.m.visible = false; } } });
     if (this.petT && !moving) { this.armR.rotation.x = -1.1 + Math.sin(now / 120) * 0.25; this.fig.rotation.x = 0.25; }
