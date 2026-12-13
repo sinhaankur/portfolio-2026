@@ -140,6 +140,16 @@ a:hover { color: #8f2f22; }
     <button onClick="{{ recenter }}" aria-label="Back to Ankur" style="width:48px;height:48px;border:0;border-radius:15px;background:#fffaf3;box-shadow:0 1px 0 rgba(43,38,34,0.05), 0 10px 30px rgba(43,38,34,0.16);font:inherit;font-size:19px;font-weight:700;color:#2b2622;cursor:pointer">◎</button>
   </div>
 
+  <!-- Contextual action — appears only when you're standing near a pin/postcard,
+       like danielyesung's "Read the memory". The game tells you there's something
+       here. -->
+  <sc-if value="{{ nearOpen }}" hint-placeholder-val="{{ false }}">
+    <button class="hud-near" onClick="{{ nearGo }}" style="position:absolute;left:50%;bottom:92px;transform:translateX(-50%);height:46px;display:flex;align-items:center;gap:9px;padding:0 18px;border:0;border-radius:999px;background:#2b2622;color:#fffaf3;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 10px 30px rgba(43,38,34,0.32);z-index:5" style-hover="background:#d94a37">
+      <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#d94a37;box-shadow:0 0 0 4px rgba(217,74,55,0.25)"></span>
+      {{ nearLabel }}
+    </button>
+  </sc-if>
+
   <sc-if value="{{ tour.idle }}" hint-placeholder-val="{{ false }}">
     <button class="hud-ride" onClick="{{ tourStart }}" style="position:absolute;left:50%;bottom:{{ tour.bottom }};transform:translateX(-50%);height:48px;display:flex;align-items:center;gap:10px;padding:0 20px 0 16px;border:0;border-radius:999px;background:#2b2622;color:#fffaf3;font:inherit;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 10px 30px rgba(43,38,34,0.28)" style-hover="background:#d94a37">
       <svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor"><path d="M1 1l10 6-10 6z"></path></svg>
@@ -664,6 +674,26 @@ class Component extends DCLogic {
     } catch (err) { console.warn('World failed to load', err); this.setState({ failed: true, loaded: 5 }); }
   }
 
+  // Contextual action: when the avatar is near a work pin or postcard, the HUD
+  // shows a single "Open <name>" button — so the game TELLS you there's something
+  // here, like danielyesung's "Read the memory". Only fires on change (not every
+  // frame), and never while a panel/tour is up.
+  checkNearItem() {
+    if (!this.avatar || !this.avatar.visible || this.tour || this.state.panel) {
+      if (this.state.near) this.setState({ near: null });
+      return;
+    }
+    const P = this.avatar.position; let best = null, bd = 2.6 * 2.6;   // ~2.6 world units
+    const consider = (kind, id, name) => {
+      const a = this.anchors[id]; if (!a) return;
+      const dx = a.x - P.x, dz = a.z - P.z, d2 = dx * dx + dz * dz;
+      if (d2 < bd) { bd = d2; best = { kind, id, name }; }
+    };
+    WORK.forEach(w => consider('work', w.id, w.name));
+    CARDS.forEach(c => consider('card', c.id, '✉ ' + c.name));
+    const cur = this.state.near;
+    if ((best && (!cur || cur.id !== best.id)) || (!best && cur)) this.setState({ near: best });
+  }
   initJoystick() {
     if (!TOUCH) return;                                 // thumbstick is for touch only
     const base = document.getElementById('joy'), knob = document.getElementById('joy-knob');
@@ -2291,6 +2321,7 @@ class Component extends DCLogic {
     if (this.cball && !this.calm) { const p = (now / 1400) % 1; this.cball.position.x = 4.35 - p * 0.75; this.cball.position.y = 0.32 + Math.sin(p * Math.PI) * 0.12; }
     if (this.jets && !this.calm) this.jets.forEach((j, i) => { j.scale.y = (j.userData.h || 1) * (0.25 + 0.75 * Math.pow(Math.abs(Math.sin(now / 1100 + i * 0.37)), 1.5)); });
     { const fm = now - (this.pfN || now); this.pfN = now; if (fm > 0 && fm < 200) this.pfE = (this.pfE || 16) * 0.96 + fm * 0.04; if (!this.pfT) this.pfT = now + 7000; if (now > this.pfT && this.pfE > 36) { this.pfT = now + 5000; this.pfE = 16; this.degrade(); } }
+    this.checkNearItem();
     if (this.post) this.post.render(cam); else this.renderer.render(this.scene, cam);
     this.updateMarks(now);
   }
@@ -2359,6 +2390,9 @@ class Component extends DCLogic {
       bootRows: ISL.map((x, i) => { const done = loaded >= i + 2, now = loaded === i + 1; return { city: x.city, local: x.local, status: done ? 'Built' : now ? 'Building…' : 'Waiting', ink: done ? '#3d8a55' : '#a3978a' }; }),
       enter: this.enter,
       marks, bubble: s.bubble, npcSay: s.npcSay || '',
+      nearOpen: !!(s.near && !s.panel && !s.bubble),
+      nearLabel: s.near ? 'Open ' + s.near.name : '',
+      nearGo: () => { const n = this.state.near; if (n) { this.openItem(n.kind, n.id); } },
       hud: { city: I.city, local: I.local === I.city ? '' : I.local, years: I.years, wx: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][new Date().getMonth()] + ' ' + new Date().getFullYear() + ' · ' + (this.season ? this.season(I.key).name : '') + ' · ' + ((this.wxLabel && this.wxLabel[I.key]) || WX[I.key] || '') },
       fxHi: !this.state.lowFx, lay: (() => { const vw = this.state.vw || window.innerWidth, nar = vw < 640, top = TOUCH ? '88px' : '80px'; return { idTop: nar ? top : '16px', navLeft: nar ? '16px' : 'auto', navJust: nar ? 'space-between' : 'flex-start', navPad: TOUCH ? '12px 12px' : '9px 13px', hit: TOUCH ? '44px' : '38px', panelTop: TOUCH ? '88px' : '84px', panelBottom: vw < 470 ? '132px' : '84px' }; })(),
       stampCount, totalStamps: ORDER.length, workTotal: WORK.length, cardTotal: CARDS.length, workCount: WORK.filter(w => has(w.id)).length, cardCount: CARDS.filter(c => has(c.id)).length,
