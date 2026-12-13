@@ -800,9 +800,23 @@ class Component extends DCLogic {
   }
   fitZoom() { const w = this.host.clientWidth, h = this.host.clientHeight; const vh = this.cam.top - this.cam.bottom, vw = this.cam.right - this.cam.left; return Math.min(vw / 86, vh / 50); }
 
+  grainTex() {
+    // A faint procedural grain shared by every clay material — a subtle roughness
+    // noise so surfaces read hand-made, not flat plastic. Cheap: one 128² texture.
+    if (this._grain) return this._grain;
+    const T = this.T, s = 128, cv = document.createElement('canvas'); cv.width = cv.height = s;
+    const g = cv.getContext('2d'), img = g.createImageData(s, s);
+    for (let i = 0; i < img.data.length; i += 4) { const n = 150 + (Math.random() * 60 | 0); img.data[i] = img.data[i + 1] = img.data[i + 2] = n; img.data[i + 3] = 255; }
+    g.putImageData(img, 0, 0);
+    const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(3, 3);
+    if (T.SRGBColorSpace) t.colorSpace = T.NoColorSpace || t.colorSpace;
+    return (this._grain = t);
+  }
   mat(c, glow) {
     const key = c + (glow ? '*' : ''); if (this.matC[key]) return this.matC[key];
-    const m = new this.T.MeshStandardMaterial({ color: new this.T.Color(c), roughness: 0.88, metalness: 0 });
+    // roughness 0.88 → 0.8 gives clay a faint sheen (not chalky-flat); the grain
+    // roughnessMap breaks up the uniform surface into a hand-made micro-texture.
+    const m = new this.T.MeshStandardMaterial({ color: new this.T.Color(c), roughness: 0.8, metalness: 0, roughnessMap: this.grainTex() });
     if (glow) { m.emissive = new this.T.Color(c); m.emissiveIntensity = 0.7; }
     return (this.matC[key] = m);
   }
