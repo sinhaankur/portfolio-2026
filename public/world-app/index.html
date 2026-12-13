@@ -44,6 +44,19 @@ a:hover { color: #8f2f22; }
     content: ""; position: absolute; top: 9px; left: 50%; transform: translateX(-50%);
     width: 38px; height: 4px; border-radius: 999px; background: rgba(43,38,34,.18);
   }
+
+  /* MINIMAL HUD: fewer floating controls on a phone = fewer collisions, calmer
+     screen. Keep joystick + passport + nav + one recenter + a compact ride.
+     "see whole world" (fitAll) is redundant with the joystick, so drop it. */
+  .hud-fit { display: none !important; }
+  /* the career CTA becomes a round ▶ button tucked ABOVE the camera stack,
+     bottom-RIGHT — out of the joystick's bottom-left zone entirely. */
+  .hud-ride {
+    left: auto !important; right: 16px !important; bottom: 76px !important;
+    transform: none !important; width: 48px !important; padding: 0 !important;
+    justify-content: center !important; gap: 0 !important;
+  }
+  .hud-ride .hud-ride-label, .hud-ride .hud-ride-years { display: none !important; }
 }
 </style>
 </helmet>
@@ -122,16 +135,16 @@ a:hover { color: #8f2f22; }
     <div id="joy-knob" style="position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fffaf3;box-shadow:0 6px 16px rgba(43,38,34,0.28);transition:transform 60ms linear"></div>
   </div>
 
-  <div style="position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;gap:10px">
-    <button onClick="{{ fitAll }}" aria-label="See the whole world" style="width:48px;height:48px;border:0;border-radius:15px;background:#fffaf3;box-shadow:0 1px 0 rgba(43,38,34,0.05), 0 10px 30px rgba(43,38,34,0.16);font:inherit;font-size:17px;font-weight:700;color:#2b2622;cursor:pointer">⛶</button>
+  <div class="hud-cam" style="position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;gap:10px">
+    <button class="hud-fit" onClick="{{ fitAll }}" aria-label="See the whole world" style="width:48px;height:48px;border:0;border-radius:15px;background:#fffaf3;box-shadow:0 1px 0 rgba(43,38,34,0.05), 0 10px 30px rgba(43,38,34,0.16);font:inherit;font-size:17px;font-weight:700;color:#2b2622;cursor:pointer">⛶</button>
     <button onClick="{{ recenter }}" aria-label="Back to Ankur" style="width:48px;height:48px;border:0;border-radius:15px;background:#fffaf3;box-shadow:0 1px 0 rgba(43,38,34,0.05), 0 10px 30px rgba(43,38,34,0.16);font:inherit;font-size:19px;font-weight:700;color:#2b2622;cursor:pointer">◎</button>
   </div>
 
   <sc-if value="{{ tour.idle }}" hint-placeholder-val="{{ false }}">
-    <button onClick="{{ tourStart }}" style="position:absolute;left:50%;bottom:{{ tour.bottom }};transform:translateX(-50%);height:48px;display:flex;align-items:center;gap:10px;padding:0 20px 0 16px;border:0;border-radius:999px;background:#2b2622;color:#fffaf3;font:inherit;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 10px 30px rgba(43,38,34,0.28)" style-hover="background:#d94a37">
+    <button class="hud-ride" onClick="{{ tourStart }}" style="position:absolute;left:50%;bottom:{{ tour.bottom }};transform:translateX(-50%);height:48px;display:flex;align-items:center;gap:10px;padding:0 20px 0 16px;border:0;border-radius:999px;background:#2b2622;color:#fffaf3;font:inherit;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 10px 30px rgba(43,38,34,0.28)" style-hover="background:#d94a37">
       <svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor"><path d="M1 1l10 6-10 6z"></path></svg>
-      <span>Ride my career</span>
-      <span style="font-size:13px;font-weight:600;color:#e6dccd">2008 to now</span>
+      <span class="hud-ride-label">Ride my career</span>
+      <span class="hud-ride-years" style="font-size:13px;font-weight:600;color:#e6dccd">2008 to now</span>
     </button>
   </sc-if>
   <sc-if value="{{ tour.on }}" hint-placeholder-val="{{ false }}">
