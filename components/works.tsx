@@ -131,6 +131,20 @@ export function Works() {
             product surfaces across banking, supply chain, oil &amp; gas,
             e-commerce, and cloud database tooling.
           </p>
+          {/* Switch to the interactive, walkable version of this same career — a
+              clay-style 3D world you explore, pin by pin. The /world route hosts it. */}
+          <a
+            href="/world"
+            data-cursor-hover
+            className="group mt-7 inline-flex items-center gap-2.5 rounded-full border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-foreground/40"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 text-accent" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+            </svg>
+            Explore this as an interactive world
+            <span className="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
+          </a>
         </motion.div>
         </Parallax>
 

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import { Briefcase, FlaskConical, Layers, Gamepad2, Mail, Compass, type LucideIcon } from "lucide-react"
+import { Briefcase, FlaskConical, Layers, Gamepad2, Mail, Compass, Globe, type LucideIcon } from "lucide-react"
 import { ThemeToggle } from "./theme-toggle"
 import { LocaleSwitcher } from "./locale-switcher"
 import { DisplayMenu } from "./display-menu"
@@ -22,6 +22,9 @@ const navLinks: { label: string; href: string; icon: LucideIcon }[] = [
   // the Framework (Laws of UX & Cognition). The live usability engine remains at
   // /usability, reachable from /lab/usability-engine's "Open the live engine".
   { label: "Games", href: "/games/Gamelist.html", icon: Gamepad2 },
+  // Switch to the interactive, walkable "world" view of this portfolio (/world).
+  // It's the same career + work as a clay-style 3D diorama you can explore.
+  { label: "World", href: "/world", icon: Globe },
   { label: "Contact", href: "#contact", icon: Mail },
 ]
 

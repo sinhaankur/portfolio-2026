@@ -8,6 +8,7 @@ import { SmoothScroll } from "@/components/smooth-scroll"
 // import { UpcomingBadge } from "@/components/upcoming-badge" // hidden 2026-10-17
 import { HomeBelowFold } from "@/components/home-below-fold"
 import { LocaleRedirect } from "@/components/locale-redirect"
+import { AbHome } from "@/components/ab-home"
 
 export default function Home() {
   return (
@@ -42,6 +43,10 @@ export default function Home() {
           /ar or /ja (browser language → geo-IP fallback). No manual switcher; the
           localized pages keep a small "English" link as the escape hatch. */}
       <LocaleRedirect />
+      {/* A/B test: instruments the home as the 'home' variant and, only when the
+          live split is explicitly turned on, routes a 'world'-bucketed visitor to
+          /world. Off by default — the current home is unchanged. See lib/ab-home.ts. */}
+      <AbHome />
     </SmoothScroll>
   )
 }

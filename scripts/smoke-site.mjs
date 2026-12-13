@@ -21,6 +21,7 @@ const { chromium } = await import("playwright").catch(() => import("/opt/homebre
 const ROUTES = [
   ["/", 14000],                       // ignition intro (~7.5s) + hero engine
   ["/about/", 3000],
+  ["/world/", 6000],                  // interactive 3D world portfolio (clay diorama; three.js from CDN)
   ["/lab/", 4000],
   ["/lab/big-bang/", 8000],
   ["/lab/brainrot/", 4000],
