@@ -2007,7 +2007,21 @@ class Component extends DCLogic {
   }
   startIntro() { this.intro = { t0: performance.now() + 200 }; this.tgt.set(0, 1.4, 0); this.avatar.visible = false; }
   dropIn() { this.avatar.visible = true; this.avatar.position.y = 7; this.trip = { kind: 'drop', y0: 7, t0: performance.now(), dur: 1000 }; this.blip(700, 260, 0.5, 'sine', 0.03); }
-  onLand() { this.dropped = true; this.blip(220, 140, 0.12, 'triangle', 0.05); this.say(LINES[0] + " I'm in Toronto these days. " + LINES[1]); this.arrive(this.cityAt(this.avatar.position.x), performance.now()); this.introDone = true; }
+  onLand() {
+    this.dropped = true; this.blip(220, 140, 0.12, 'triangle', 0.05);
+    this.say(LINES[0] + " I'm in Toronto these days. " + LINES[1]);
+    // After the greeting, proactively tell them the POINT: the red pins are the
+    // jobs, the postcards are memories. Without this, first-timers wander with no
+    // goal (the "red pin is a job" hint otherwise lives only in Help). ~3.6s later,
+    // and only if they haven't already opened something.
+    clearTimeout(this.pinHintT);
+    this.pinHintT = setTimeout(() => {
+      if (!this.dead && !this.tour && !this.state.panel && !this.state.item) {
+        this.say('Each red pin is a job — open one. The postcards are places I remember.');
+      }
+    }, 3600);
+    this.arrive(this.cityAt(this.avatar.position.x), performance.now()); this.introDone = true;
+  }
   arrive(key, now) {
     this.seenCh = this.seenCh || {}; if (this.introDone && !this.tour && !this.seenCh[key] && CHAPTER[key]) setTimeout(() => this.say(CHAPTER[key]), 500); this.seenCh[key] = true;
     this.curCity = key; this.popAt[key] = now; if (this.state.city !== key) this.setState({ city: key });
