@@ -83,11 +83,16 @@ a:hover { color: #8f2f22; }
   </nav>
 
   <div style="position:absolute;left:16px;bottom:16px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;max-width:calc(100% - 96px)">
-    <button onClick="{{ openHelp }}" aria-label="How to explore" style="width:48px;height:48px;border:0;border-radius:15px;background:#fffaf3;box-shadow:0 1px 0 rgba(43,38,34,0.05), 0 10px 30px rgba(43,38,34,0.16);font:inherit;font-size:19px;font-weight:800;color:#2b2622;cursor:pointer" style-hover="transform:translateY(-2px)">?</button>
     <button onClick="{{ openPassport }}" style="height:48px;display:flex;align-items:center;gap:10px;padding:0 16px 0 10px;border:0;border-radius:15px;background:#fffaf3;box-shadow:0 1px 0 rgba(43,38,34,0.05), 0 10px 30px rgba(43,38,34,0.16);font:inherit;cursor:pointer" style-hover="transform:translateY(-2px)">
       <span style="display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#d94a37;color:#fff;font-size:12px;font-weight:800">✉</span>
       <span style="font-size:16px;font-weight:800;color:#2b2622">{{ stampCount }}/{{ totalStamps }}</span>
     </button>
+  </div>
+
+  <!-- Touch joystick (coarse pointers only) — a game-style thumbstick for walking,
+       like danielyesung.com. Hidden on desktop; the JS wires it in init(). -->
+  <div id="joy" aria-hidden="true" style="display:none;position:absolute;left:24px;bottom:84px;width:120px;height:120px;border-radius:50%;background:rgba(255,250,243,0.42);box-shadow:0 1px 0 rgba(43,38,34,0.05), 0 10px 30px rgba(43,38,34,0.16);backdrop-filter:blur(3px);touch-action:none;z-index:6">
+    <div id="joy-knob" style="position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#fffaf3;box-shadow:0 6px 16px rgba(43,38,34,0.28);transition:transform 60ms linear"></div>
   </div>
 
   <div style="position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;gap:10px">
@@ -614,10 +619,34 @@ class Component extends DCLogic {
       this.buildBridges(); this.buildSea(); this.buildAvatar(); this.buildDogs(); this.buildWeather(); if (this.rain) { this.rain.rm.visible = false; this.rain = null; } if (this.rainCloud) this.rainCloud.visible = false; this.buildPrecip(); this.initWx();
       this.avatar.position.copy(this.homePos('yyz')); this.curCity = 'yyz'; this.applyScale();
       this.run();
+      this.initJoystick();
       this.startIntro();
     } catch (err) { console.warn('World failed to load', err); this.setState({ failed: true, loaded: 5 }); }
   }
 
+  initJoystick() {
+    if (!TOUCH) return;                                 // thumbstick is for touch only
+    const base = document.getElementById('joy'), knob = document.getElementById('joy-knob');
+    if (!base || !knob) return;
+    base.style.display = 'block';
+    this.joy = { x: 0, y: 0 };
+    const R = 44;                                        // max knob travel from centre
+    let id = null;
+    const set = (dx, dy) => {
+      const len = Math.hypot(dx, dy), s = len > R ? R / len : 1, kx = dx * s, ky = dy * s;
+      knob.style.transform = 'translate(' + kx + 'px,' + ky + 'px)';
+      this.joy.x = kx / R; this.joy.y = ky / R;         // -1..1 analog
+    };
+    const end = () => { id = null; this.joy.x = this.joy.y = 0; knob.style.transform = 'translate(0,0)'; };
+    base.addEventListener('pointerdown', (e) => {
+      id = e.pointerId; try { base.setPointerCapture(id); } catch (_) {}
+      const r = base.getBoundingClientRect(); this._joyC = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      set(e.clientX - this._joyC.x, e.clientY - this._joyC.y); e.preventDefault();
+    });
+    base.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; set(e.clientX - this._joyC.x, e.clientY - this._joyC.y); e.preventDefault(); });
+    base.addEventListener('pointerup', (e) => { if (e.pointerId === id) end(); });
+    base.addEventListener('pointercancel', (e) => { if (e.pointerId === id) end(); });
+  }
   setup() {
     const T = this.T;
     const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8, small = Math.min(screen.width, screen.height) < 700;
@@ -2067,8 +2096,12 @@ class Component extends DCLogic {
       if (p >= 1) { this.trip = null; if (tr.kind === 'drop') this.onLand(); }
     } else if (this.boatT) { this.boatStep(now); } else if (!this.intro && this.dropped) {
       const k = this.keys || {}; let ix = (k.right ? 1 : 0) - (k.left ? 1 : 0), iz = (k.up ? 1 : 0) - (k.down ? 1 : 0), vx = 0, vz = 0;
+      // the on-screen touch joystick overrides the digital keys with an ANALOG
+      // vector (variable speed, like a game controller). magnitude 0..1 scales speed.
+      const J = this.joy; let analog = 0;
+      if (J && (J.x || J.y)) { ix = J.x; iz = -J.y; analog = Math.min(1, Math.hypot(J.x, J.y)); }
       const az = Math.PI / 4 + this.yaw;
-      if (ix || iz) { this.path = null; const L = Math.hypot(ix, iz); ix /= L; iz /= L; vx = Math.cos(az) * ix - Math.sin(az) * iz; vz = -Math.sin(az) * ix - Math.cos(az) * iz; speed = this.state.ride ? (k.shift ? 8 : 6.5) : (k.shift ? 4.2 : 2.8); }
+      if (ix || iz) { this.path = null; const L = Math.hypot(ix, iz) || 1; ix /= L; iz /= L; vx = Math.cos(az) * ix - Math.sin(az) * iz; vz = -Math.sin(az) * ix - Math.cos(az) * iz; speed = this.state.ride ? (k.shift ? 8 : 6.5) : (k.shift ? 4.2 : 2.8); if (analog) speed *= 0.35 + 0.65 * analog; }
       else if (this.path && this.path.length) {
         const tg = this.path[0], dx = tg.x - P.x, dz = tg.z - P.z, d = Math.hypot(dx, dz);
         if (d < 0.08) { this.path.shift(); if (!this.path.length) { this.path = null; const f = this.onArrive; this.onArrive = null; if (f) f(); } }
