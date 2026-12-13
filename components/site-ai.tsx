@@ -40,7 +40,9 @@ type Msg = {
   text: string
   href?: string
   cta?: string
-  followups?: { label: string; href: string }[]
+  /** Tappable next actions. `href` navigates; `send` instead submits that text
+   *  to Vera (so a chip like "Show me the moon" runs the command, not a link). */
+  followups?: { label: string; href?: string; send?: string }[]
   /** A ready-to-open mailto to Ankur, pre-filled with the visitor's note — the
    *  "Send this to Ankur" action. Set only on the confirmation message. */
   note?: string
@@ -69,9 +71,13 @@ function renderBold(text: string): React.ReactNode {
 
 const GREETING: Msg = {
   role: "vera",
-  text: "Hi — I'm Vera. Here I'm your guide to Ankur's work: ask about anything (the work, the galaxy, the moon, the waves, the math), or tell me what to do — “show me the moon”, “fly to Mars”, “take me to the works”, “play music”, “dark mode”. Tap ♪ and I'll speak. Want the full me? Say “meet Vera”.",
-  href: "/lab/cognitive-twin",
-  cta: "Meet the full Vera",
+  text: "Hi — I'm Vera, your guide to Ankur's work. Where to?",
+  followups: [
+    { label: "The work", href: "/#works" },
+    { label: "The Lab", href: "/lab" },
+    { label: "Show me the moon", send: "show me the moon" },
+    { label: "Meet the full Vera", href: "/lab/cognitive-twin" },
+  ],
 }
 
 // The tiny model follows EXAMPLES better than rules, so the prompt is few-shot:
@@ -361,7 +367,11 @@ export function SiteAI() {
 
   function send(e?: React.FormEvent) {
     e?.preventDefault()
-    const q = typed.trim()
+    sendText(typed)
+  }
+  // Core submit — usable by the form AND by a chip's `send` (a canned command).
+  function sendText(raw: string) {
+    const q = raw.trim()
     if (!q) return
     // unlock audio inside this click/submit gesture so Vera's voice can play
     // later (generation is async; priming now keeps playback allowed).
@@ -646,20 +656,38 @@ export function SiteAI() {
                       </a>
                     </div>
                   )}
-                  {/* follow-up chips — real next taps, so the guide invites more */}
+                  {/* follow-up chips — real next taps, so the guide invites more.
+                      `send` chips run a canned command through Vera; `href` chips
+                      navigate (anchors route to /#id from any page). Sized to tap. */}
                   {m.followups && m.text && m.followups.length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {m.followups.map((f, fi) => (
-                        <a
-                          key={fi}
-                          href={f.href}
-                          data-cursor-hover
-                          {...(f.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                          className="inline-flex items-center rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground hover:border-accent/50 hover:text-foreground transition-colors"
-                        >
-                          {f.label}
-                        </a>
-                      ))}
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {m.followups.map((f, fi) =>
+                        f.send ? (
+                          <button
+                            key={fi}
+                            type="button"
+                            data-cursor-hover
+                            onClick={() => sendText(f.send!)}
+                            className="inline-flex items-center rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground/80 hover:border-accent/60 hover:text-foreground transition-colors"
+                          >
+                            {f.label}
+                          </button>
+                        ) : (
+                          <a
+                            key={fi}
+                            href={f.href}
+                            data-cursor-hover
+                            onClick={(e) => {
+                              // same-site anchors: close the panel and let the browser route.
+                              if (f.href && f.href.startsWith("/#")) setOpen(false)
+                            }}
+                            {...(f.href?.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                            className="inline-flex items-center rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground/80 hover:border-accent/60 hover:text-foreground transition-colors"
+                          >
+                            {f.label}
+                          </a>
+                        ),
+                      )}
                     </div>
                   )}
                 </div>

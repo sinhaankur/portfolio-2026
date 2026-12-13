@@ -649,10 +649,11 @@ export function Hero() {
           transition={{ duration: 0.8, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
           className="absolute bottom-12 left-8 md:bottom-20 md:left-12 z-20 pointer-events-auto flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center"
         >
-          {/* Primary — the invitation to explore the universe (the Lab), not the
-              résumé. Leads with wonder: the wondrous work is the front door. */}
+          {/* Primary — "the work" means the professional case studies (Oracle,
+              Deloitte, Snowtint, Rage). Scrolls to the Works section so the label
+              and destination agree site-wide (the Lab has its own nav entry). */}
           <motion.a
-            href="/lab"
+            href="/#works"
             data-cursor-hover
             whileHover={prefersReducedMotion ? undefined : { x: 4 }}
             whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}

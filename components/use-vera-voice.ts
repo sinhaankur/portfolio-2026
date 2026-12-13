@@ -17,7 +17,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { unlockAudio, speakKokoro, stopKokoro } from "@/lib/kokoro-voice"
+import { unlockAudio, speakKokoro, stopKokoro, shouldUseKokoro } from "@/lib/kokoro-voice"
 
 export type VoiceStatus = "idle" | "loading" | "ready" | "browser" | "unavailable"
 
@@ -85,11 +85,15 @@ export function useVeraVoice(enabled: boolean) {
   const speak = useCallback(async (text: string, onStart?: () => void) => {
     if (!enabled || typeof window === "undefined") return
     window.speechSynthesis?.cancel()
-    if (!ready.current) setWarming(true)
-    const spoke = await speakKokoro(text, 0.92, onStart)
+    // On iOS/mobile Safari her real Kokoro voice can't init (threaded WASM needs
+    // headers a static host can't set), so skip the long failing attempt and speak
+    // instantly in the browser voice — otherwise the voice is never heard at all.
+    const tryHer = shouldUseKokoro()
+    if (tryHer && !ready.current) setWarming(true)
+    const spoke = tryHer ? await speakKokoro(text, 0.92, onStart) : false
     setWarming(false)
     if (spoke) { ready.current = true; setStatus("ready"); return }
-    // Kokoro didn't play → browser voice fallback.
+    // Kokoro didn't play (or was skipped) → browser voice fallback.
     setStatus(window.speechSynthesis ? "browser" : "unavailable")
     const synth = window.speechSynthesis
     if (!synth) { onStart?.(); return }
