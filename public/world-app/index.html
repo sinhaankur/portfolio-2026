@@ -1711,7 +1711,7 @@ class Component extends DCLogic {
       const rtA = new T.WebGLRenderTarget(2, 2, { depthBuffer: false });
       const qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), qg = new T.PlaneGeometry(2, 2), vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
       const aoM = new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vs,
-        uniforms: { tDepth: { value: rt.depthTexture }, uRes: { value: new T.Vector2(2, 2) }, uFr: { value: new T.Vector2(1, 1) }, uNF: { value: new T.Vector2(1, 400) }, uRad: { value: 0.6 } },
+        uniforms: { tDepth: { value: rt.depthTexture }, uRes: { value: new T.Vector2(2, 2) }, uFr: { value: new T.Vector2(1, 1) }, uNF: { value: new T.Vector2(1, 400) }, uRad: { value: 0.78 } },
         fragmentShader: [
           'uniform sampler2D tDepth; uniform vec2 uRes, uFr, uNF; uniform float uRad; varying vec2 vUv;',
           'vec3 vp(vec2 uv){ float d = texture2D(tDepth, uv).x; return vec3((uv - 0.5) * uFr, -(uNF.x + d * (uNF.y - uNF.x))); }',
@@ -1724,7 +1724,7 @@ class Component extends DCLogic {
           '  for (int i = 0; i < 12; i++) { float fi = float(i) + 0.5; float rr = sqrt(fi / 12.0) * uRad; float an = a0 + fi * 2.39996;',
           '    vec3 v = vp(vUv + vec2(cos(an), sin(an)) * rr / uFr) - P; float l = length(v) + 1e-4;',
           '    occ += max(0.0, dot(v, N) / l - 0.12) * (1.0 - smoothstep(uRad * 0.9, uRad * 2.4, l)); }',
-          '  gl_FragColor = vec4(vec3(clamp(1.0 - occ / 12.0 * 1.7, 0.0, 1.0)), 1.0);',
+          '  gl_FragColor = vec4(vec3(clamp(1.0 - occ / 12.0 * 2.25, 0.0, 1.0)), 1.0);',
           '}'].join('\n') });
       const coM = new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: vs,
         uniforms: { tColor: { value: rt.texture }, tAO: { value: rtA.texture }, tDepth: { value: rt.depthTexture }, uRes: { value: new T.Vector2(2, 2) }, uAO: { value: 1 } },
@@ -1734,7 +1734,7 @@ class Component extends DCLogic {
           '  vec4 c = texture2D(tColor, vUv); float d0 = texture2D(tDepth, vUv).x; float ao = 0.0; float ws = 0.0; vec2 px = 1.0 / uRes;',
           '  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 uv = vUv + vec2(float(i), float(j)) * px; float w = 1.001 - smoothstep(0.0002, 0.0012, abs(texture2D(tDepth, uv).x - d0)); ao += texture2D(tAO, uv).r * w; ws += w; }',
           '  ao = mix(1.0, ao / ws, uAO);',
-          '  gl_FragColor = vec4(c.rgb * mix(vec3(0.34, 0.38, 0.55), vec3(1.0), ao), 1.0);',
+          '  gl_FragColor = vec4(c.rgb * mix(vec3(0.26, 0.30, 0.48), vec3(1.0), ao), 1.0);',
           '  #include <tonemapping_fragment>',
           '  #include <colorspace_fragment>',
           '}'].join('\n') });
